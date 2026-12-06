@@ -1,7 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  AlertCircle,
-  CheckCircle2,
   Printer,
   SearchCheck,
   ShieldCheck,
@@ -13,6 +11,7 @@ import { useClinicStore } from '../../store/ClinicStoreContext';
 import type { GuarantorType, PoliId, QueueTicket, SessionId } from '../../types/clinic';
 import { restoreFocusOnDialogClose } from '../../utils/accessibility';
 import { calculateAge } from '../../utils/privacy';
+import { AlertBanner } from '../AlertBanner';
 import { StatusBadge } from '../StatusBadge';
 
 interface WalkInModalP2Props {
@@ -36,7 +35,10 @@ export const WalkInModalP2: React.FC<WalkInModalP2Props> = ({ open, onClose, onR
 
   const [dupNotice, setDupNotice] = useState<string | null>(null);
   const [errorText, setErrorText] = useState<string | null>(null);
-  const [issuedResult, setIssuedResult] = useState<{ ticket: QueueTicket; issuedPin?: string } | null>(null);
+  const [issuedResult, setIssuedResult] = useState<{
+    ticket: QueueTicket;
+    issuedPin?: string;
+  } | null>(null);
   const openerRef = useRef<HTMLElement | null>(null);
   const dialogRef = useRef<HTMLDivElement | null>(null);
 
@@ -126,53 +128,56 @@ export const WalkInModalP2: React.FC<WalkInModalP2Props> = ({ open, onClose, onR
       >
         <div className="modal-header">
           <div>
-            <h2 id="walkin-modal-title" style={{ margin: 0, fontSize: 19, fontWeight: 700, color: '#111827' }}>
+            <h2 id="walkin-modal-title" className="desk-header__title">
               Daftarkan Pasien Baru / Walk-in
             </h2>
-            <p style={{ margin: '3px 0 0', fontSize: 13, color: '#334155' }}>
+            <p className="desk-header__sub">
               Pendaftaran langsung di loket untuk pasien tanpa ponsel atau kunjungan pertama
             </p>
           </div>
-          <button type="button" className="desk-btn" onClick={onClose} aria-label="Tutup form pendaftaran">
+          <button
+            type="button"
+            className="desk-btn"
+            onClick={onClose}
+            aria-label="Tutup form pendaftaran"
+          >
             <X size={16} aria-hidden="true" />
             <span>Tutup</span>
           </button>
         </div>
 
         {issuedResult ? (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-            <div className="pt-surface" style={{ backgroundColor: '#DCFCE7', borderColor: '#86EFAC' }}>
-              <p style={{ margin: 0, fontWeight: 700, color: '#14532D', display: 'flex', alignItems: 'center', gap: 8 }}>
-                <CheckCircle2 size={20} aria-hidden="true" />
-                <span>Nomor Antrean Walk-in Diterbitkan</span>
-              </p>
-              <div className="queue-number-hero" style={{ fontSize: 36, marginTop: 4 }}>
-                {issuedResult.ticket.queueNumber}
-              </div>
-              <p style={{ margin: 0, fontSize: 14, color: '#14532D' }}>
-                <strong>{issuedResult.ticket.patientName}</strong> ({issuedResult.ticket.patientAge} thn) ·{' '}
-                {issuedResult.ticket.poliName} · {issuedResult.ticket.sessionLabel}
-              </p>
-              <p style={{ margin: 0, fontSize: 13, color: '#14532D' }}>
-                Kode Tiket: <code>{issuedResult.ticket.bookingCode}</code> · Status: <strong>Sudah Check-in</strong>
-              </p>
-              {issuedResult.issuedPin && (
-                <div
-                  style={{
-                    backgroundColor: '#FFFFFF',
-                    border: '1px solid #86EFAC',
-                    borderRadius: 8,
-                    padding: '10px 12px',
-                    color: '#111827',
-                    fontSize: 14,
-                  }}
-                >
-                  <strong>PIN Aktivasi Pasien:</strong>{' '}
-                  <code style={{ fontSize: 17, fontWeight: 700 }}>{issuedResult.issuedPin}</code> (berikan kepada pasien atau keluarga untuk kunjungan berikutnya).
+          <div className="stack-md">
+            <AlertBanner variant="success" title="Nomor Antrean Walk-in Diterbitkan">
+              <div className="stack-xs" style={{ marginTop: 6 }}>
+                <div className="queue-number-hero" style={{ fontSize: 36, color: 'inherit' }}>
+                  {issuedResult.ticket.queueNumber}
                 </div>
-              )}
-            </div>
-            <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
+                <p style={{ margin: 0 }}>
+                  <strong>{issuedResult.ticket.patientName}</strong> (
+                  {issuedResult.ticket.patientAge} thn) · {issuedResult.ticket.poliName} ·{' '}
+                  {issuedResult.ticket.sessionLabel}
+                </p>
+                <p style={{ margin: 0 }}>
+                  Kode Tiket:{' '}
+                  <code className="mono-code">{issuedResult.ticket.bookingCode}</code> · Status:{' '}
+                  <strong>Sudah Check-in</strong>
+                </p>
+                {issuedResult.issuedPin && (
+                  <div className="pt-surface--subtle" style={{ marginTop: 6 }}>
+                    <span className="text-primary-color" style={{ fontSize: 14 }}>
+                      <strong>PIN Aktivasi Pasien:</strong>{' '}
+                      <code className="mono-code" style={{ fontSize: 17, fontWeight: 700 }}>
+                        {issuedResult.issuedPin}
+                      </code>{' '}
+                      (berikan kepada pasien atau keluarga untuk kunjungan berikutnya).
+                    </span>
+                  </div>
+                )}
+              </div>
+            </AlertBanner>
+
+            <div className="row-actions-desk" style={{ justifyContent: 'flex-end' }}>
               <button type="button" className="desk-btn" onClick={() => window.print()}>
                 <Printer size={16} aria-hidden="true" />
                 <span>Cetak Nomor</span>
@@ -183,12 +188,12 @@ export const WalkInModalP2: React.FC<WalkInModalP2Props> = ({ open, onClose, onR
             </div>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <form onSubmit={handleSubmit} className="stack-md">
             <div>
-              <label htmlFor="walkin-nik" style={{ display: 'block', fontWeight: 700, fontSize: 13, marginBottom: 6 }}>
+              <label htmlFor="walkin-nik" className="desk-field-label">
                 NIK (16 Digit) *
               </label>
-              <div style={{ display: 'flex', gap: 8 }}>
+              <div className="row-inline" style={{ flexWrap: 'nowrap' }}>
                 <input
                   id="walkin-nik"
                   type="text"
@@ -211,7 +216,10 @@ export const WalkInModalP2: React.FC<WalkInModalP2Props> = ({ open, onClose, onR
                 </button>
               </div>
               {dupNotice && (
-                <p style={{ margin: '6px 0 0', fontSize: 13, fontWeight: 700, color: '#0B3D91' }}>
+                <p
+                  className="text-accent-primary"
+                  style={{ margin: '6px 0 0', fontSize: 13, fontWeight: 700 }}
+                >
                   {dupNotice}
                 </p>
               )}
@@ -219,7 +227,7 @@ export const WalkInModalP2: React.FC<WalkInModalP2Props> = ({ open, onClose, onR
 
             <div className="desk-form-grid-2">
               <div>
-                <label htmlFor="walkin-name" style={{ display: 'block', fontWeight: 700, fontSize: 13, marginBottom: 6 }}>
+                <label htmlFor="walkin-name" className="desk-field-label">
                   Nama Lengkap *
                 </label>
                 <input
@@ -233,7 +241,7 @@ export const WalkInModalP2: React.FC<WalkInModalP2Props> = ({ open, onClose, onR
                 />
               </div>
               <div>
-                <label htmlFor="walkin-dob" style={{ display: 'block', fontWeight: 700, fontSize: 13, marginBottom: 6 }}>
+                <label htmlFor="walkin-dob" className="desk-field-label">
                   Tanggal Lahir * ({computedAge} thn)
                 </label>
                 <input
@@ -254,7 +262,7 @@ export const WalkInModalP2: React.FC<WalkInModalP2Props> = ({ open, onClose, onR
 
             <div className="desk-form-grid-2">
               <div>
-                <label htmlFor="walkin-guarantor" style={{ display: 'block', fontWeight: 700, fontSize: 13, marginBottom: 6 }}>
+                <label htmlFor="walkin-guarantor" className="desk-field-label">
                   Penjamin *
                 </label>
                 <select
@@ -268,7 +276,7 @@ export const WalkInModalP2: React.FC<WalkInModalP2Props> = ({ open, onClose, onR
                 </select>
               </div>
               <div>
-                <label htmlFor="walkin-contact" style={{ display: 'block', fontWeight: 700, fontSize: 13, marginBottom: 6 }}>
+                <label htmlFor="walkin-contact" className="desk-field-label">
                   Kontak Keluarga / HP
                 </label>
                 <input
@@ -284,7 +292,7 @@ export const WalkInModalP2: React.FC<WalkInModalP2Props> = ({ open, onClose, onR
 
             <div className="desk-form-grid-2">
               <div>
-                <label htmlFor="walkin-poli" style={{ display: 'block', fontWeight: 700, fontSize: 13, marginBottom: 6 }}>
+                <label htmlFor="walkin-poli" className="desk-field-label">
                   Poliklinik Tujuan *
                 </label>
                 <select
@@ -301,7 +309,7 @@ export const WalkInModalP2: React.FC<WalkInModalP2Props> = ({ open, onClose, onR
                 </select>
               </div>
               <div>
-                <label htmlFor="walkin-session" style={{ display: 'block', fontWeight: 700, fontSize: 13, marginBottom: 6 }}>
+                <label htmlFor="walkin-session" className="desk-field-label">
                   Sesi Layanan *
                 </label>
                 <select
@@ -316,64 +324,42 @@ export const WalkInModalP2: React.FC<WalkInModalP2Props> = ({ open, onClose, onR
               </div>
             </div>
 
-            <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>
+            <label
+              className="row-inline"
+              style={{ fontSize: 13, fontWeight: 700, cursor: 'pointer', flexWrap: 'nowrap' }}
+            >
               <input
                 type="checkbox"
                 checked={issuePortalPin}
                 onChange={(e) => setIssuePortalPin(e.target.checked)}
-                style={{ width: 20, height: 20 }}
+                style={{ width: 20, height: 20, flexShrink: 0 }}
               />
               <span>Terbitkan PIN 4-digit untuk pendaftaran mandiri kunjungan berikutnya</span>
             </label>
 
             <label
-              style={{
-                display: 'flex',
-                alignItems: 'flex-start',
-                gap: 10,
-                padding: '10px 12px',
-                borderRadius: 8,
-                border: '1px solid #93C5FD',
-                backgroundColor: '#EFF6FF',
-                fontSize: 13,
-                fontWeight: 700,
-                cursor: 'pointer',
-              }}
+              className="alert-banner alert-banner--info alert-banner--compact"
+              style={{ cursor: 'pointer', alignItems: 'center' }}
             >
               <input
                 type="checkbox"
                 checked={consentAccepted}
                 onChange={(e) => setConsentAccepted(e.target.checked)}
-                style={{ width: 20, height: 20, marginTop: 2, flexShrink: 0 }}
+                style={{ width: 20, height: 20, flexShrink: 0 }}
               />
-              <span style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                <ShieldCheck size={16} color="#0B3D91" aria-hidden="true" />
+              <span className="row-inline" style={{ fontSize: 13, fontWeight: 700 }}>
+                <ShieldCheck size={16} aria-hidden="true" />
                 <span>Pasien menyetujui ringkasan privasi penggunaan data antrean klinik *</span>
               </span>
             </label>
 
             {errorText && (
-              <div
-                role="alert"
-                style={{
-                  backgroundColor: '#FEE2E2',
-                  border: '1px solid #991B1B',
-                  borderRadius: 8,
-                  padding: '10px 12px',
-                  color: '#7F1D1D',
-                  fontSize: 13,
-                  fontWeight: 700,
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 8,
-                }}
-              >
-                <AlertCircle size={16} aria-hidden="true" />
-                <span>{errorText}</span>
-              </div>
+              <AlertBanner variant="danger" compact>
+                {errorText}
+              </AlertBanner>
             )}
 
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 4 }}>
+            <div className="row-actions-desk" style={{ justifyContent: 'flex-end', marginTop: 4 }}>
               <button type="button" className="desk-btn" onClick={onClose}>
                 Batal
               </button>

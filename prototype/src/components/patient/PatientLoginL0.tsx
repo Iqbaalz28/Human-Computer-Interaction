@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import {
-  AlertCircle,
   CheckSquare,
   Delete,
   KeyRound,
@@ -10,6 +9,7 @@ import {
   Users,
 } from 'lucide-react';
 import { useClinicStore } from '../../store/ClinicStoreContext';
+import { AlertBanner } from '../AlertBanner';
 
 interface PatientLoginL0Props {
   onSuccess: () => void;
@@ -67,54 +67,56 @@ export const PatientLoginL0: React.FC<PatientLoginL0Props> = ({ onSuccess, onOpe
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-      <div>
+    <div className="pt-stack">
+      <div className="stack-xs">
         <h1 className="pt-title">Masuk Layanan Klinik</h1>
-        <p className="pt-body" style={{ marginTop: 4 }}>
+        <p className="pt-body">
           Pilih peran, setujui penggunaan data antrean, lalu masukkan 4 angka PIN dari loket.
         </p>
       </div>
 
-      {/* Pilihan Peran */}
-      <fieldset style={{ border: 'none', padding: 0, margin: 0 }}>
-        <legend className="pt-body pt-body--strong" style={{ marginBottom: 8 }}>
+      {/* 1. Pilihan Peran */}
+      <fieldset className="pt-fieldset">
+        <legend className="pt-body pt-body--strong" style={{ marginBottom: 10 }}>
           1. Siapa yang menggunakan HP ini?
         </legend>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+        <div className="pt-grid-2">
           <button
             type="button"
-            className="pt-select-card"
+            className="pt-select-card pt-role-card"
             aria-pressed={!asCaregiver}
             onClick={() => setAsCaregiver(false)}
-            style={{ justifyContent: 'center', flexDirection: 'column', textAlign: 'center', padding: 12 }}
           >
-            <UserCheck size={24} aria-hidden="true" color={!asCaregiver ? '#0B3D91' : '#334155'} />
-            <span className="pt-caption" style={{ fontWeight: 700, color: '#111827' }}>
-              Saya Pasien
-            </span>
+            <UserCheck
+              size={24}
+              aria-hidden="true"
+              className={!asCaregiver ? 'text-accent-primary' : 'text-secondary-color'}
+            />
+            <span className="pt-caption pt-body--strong">Saya Pasien</span>
           </button>
           <button
             type="button"
-            className="pt-select-card"
+            className="pt-select-card pt-role-card"
             aria-pressed={asCaregiver}
             onClick={() => setAsCaregiver(true)}
-            style={{ justifyContent: 'center', flexDirection: 'column', textAlign: 'center', padding: 12 }}
           >
-            <Users size={24} aria-hidden="true" color={asCaregiver ? '#0B3D91' : '#334155'} />
-            <span className="pt-caption" style={{ fontWeight: 700, color: '#111827' }}>
-              Pendamping
-            </span>
+            <Users
+              size={24}
+              aria-hidden="true"
+              className={asCaregiver ? 'text-accent-primary' : 'text-secondary-color'}
+            />
+            <span className="pt-caption pt-body--strong">Pendamping</span>
           </button>
         </div>
       </fieldset>
 
-      {/* Persetujuan Privasi Data Bahasa Sederhana */}
+      {/* 2. Persetujuan Privasi Data Bahasa Sederhana (UU PDP) */}
       <div className="pt-surface">
-        <p className="pt-body pt-body--strong" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <ShieldCheck size={20} color="#0B3D91" aria-hidden="true" />
+        <p className="pt-body pt-body--strong row-inline">
+          <ShieldCheck size={20} className="text-accent-primary" aria-hidden="true" />
           <span>2. Persetujuan Data Antrean</span>
         </p>
-        <ul style={{ margin: 0, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 4 }}>
+        <ul className="pt-list-plain">
           <li className="pt-caption">Nama, NIK, dan jadwal hanya dipakai untuk antrean klinik.</li>
           <li className="pt-caption">NIK disamarkan otomatis saat tiket dikirim ke keluarga.</li>
           <li className="pt-caption">Anda dapat meminta bantuan atau penghapusan data di loket.</li>
@@ -127,29 +129,23 @@ export const PatientLoginL0: React.FC<PatientLoginL0Props> = ({ onSuccess, onOpe
             setConsentChecked((v) => !v);
             setErrorMsg(null);
           }}
-          className="pt-select-card"
-          style={{
-            minHeight: '54px',
-            backgroundColor: consentChecked ? '#DCFCE7' : '#F8FAFC',
-            borderColor: consentChecked ? '#166534' : '#64748B',
-            justifyContent: 'flex-start',
-          }}
+          className={`pt-select-card pt-consent-btn${consentChecked ? ' pt-consent-btn--checked' : ''}`}
         >
           {consentChecked ? (
-            <CheckSquare size={24} color="#14532D" aria-hidden="true" style={{ flexShrink: 0 }} />
+            <CheckSquare size={24} aria-hidden="true" style={{ flexShrink: 0 }} />
           ) : (
-            <Square size={24} color="#111827" aria-hidden="true" style={{ flexShrink: 0 }} />
+            <Square size={24} aria-hidden="true" style={{ flexShrink: 0 }} />
           )}
-          <span className="pt-caption" style={{ fontWeight: 700, color: consentChecked ? '#14532D' : '#111827' }}>
+          <span className="pt-caption" style={{ fontWeight: 700, color: 'inherit' }}>
             Saya setuju data dipakai untuk antrean klinik
           </span>
         </button>
       </div>
 
-      {/* Input PIN Numerik Besar */}
+      {/* 3. Input PIN Numerik Besar (AR-06 & AR-02 16px spacing) */}
       <div className="pt-surface">
-        <p className="pt-body pt-body--strong" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <KeyRound size={20} color="#0B3D91" aria-hidden="true" />
+        <p className="pt-body pt-body--strong row-inline">
+          <KeyRound size={20} className="text-accent-primary" aria-hidden="true" />
           <span>3. Masukkan 4 Angka PIN Loket</span>
         </p>
 
@@ -197,16 +193,9 @@ export const PatientLoginL0: React.FC<PatientLoginL0Props> = ({ onSuccess, onOpe
         </div>
 
         {errorMsg && (
-          <div
-            role="alert"
-            className="pt-surface"
-            style={{ backgroundColor: '#FEE2E2', borderColor: '#991B1B', padding: '10px 12px' }}
-          >
-            <p className="pt-caption" style={{ color: '#7F1D1D', fontWeight: 700, display: 'flex', gap: 8, alignItems: 'center' }}>
-              <AlertCircle size={18} aria-hidden="true" style={{ flexShrink: 0 }} />
-              <span>{errorMsg}</span>
-            </p>
-          </div>
+          <AlertBanner variant="danger" title="Perlu Dilengkapi">
+            {errorMsg}
+          </AlertBanner>
         )}
 
         <button type="button" className="btn-pt-primary" onClick={handleSubmit}>
@@ -215,32 +204,30 @@ export const PatientLoginL0: React.FC<PatientLoginL0Props> = ({ onSuccess, onOpe
       </div>
 
       {/* Pilihan Akun Uji Terdaftar */}
-      <div className="pt-surface" style={{ backgroundColor: '#FFFFFF' }}>
-        <p className="pt-caption" style={{ fontWeight: 700, color: '#111827' }}>
-          Akun terdaftar (pintasan uji coba):
-        </p>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <div className="pt-surface">
+        <p className="pt-caption pt-body--strong">Akun terdaftar (pintasan uji coba):</p>
+        <div className="pt-stack">
           {state.patients.slice(0, 2).map((p) => (
             <button
               key={p.id}
               type="button"
               className="btn-pt-secondary"
-              style={{ justifyContent: 'space-between', padding: '10px 14px', flexWrap: 'wrap' }}
+              style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}
               onClick={() => {
                 setPin(p.pin);
                 handleQuickDemo(p.id, p.id === 'pat-siti' ? true : asCaregiver);
               }}
             >
               <span>
-                {p.name} (PIN <code>{p.pin}</code>)
+                {p.name} (PIN <code className="mono-code">{p.pin}</code>)
               </span>
-              <span style={{ color: '#0B3D91', fontSize: 14 }}>Masuk →</span>
+              <span className="text-accent-primary">Masuk →</span>
             </button>
           ))}
+          <button type="button" className="btn-pt-secondary" onClick={onOpenHelp}>
+            <span>Kunjungan pertama? Minta bantuan loket</span>
+          </button>
         </div>
-        <button type="button" className="btn-pt-secondary" onClick={onOpenHelp}>
-          <span>Kunjungan pertama? Minta bantuan loket</span>
-        </button>
       </div>
     </div>
   );

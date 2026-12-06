@@ -1,12 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import {
+  Clock,
   Columns2,
   Eye,
   Monitor,
+  Moon,
   RotateCcw,
   ShieldCheck,
   SlidersHorizontal,
   Smartphone,
+  Sun,
   Wifi,
   WifiOff,
   X,
@@ -15,16 +18,25 @@ import { ClinicalDeskApp } from './components/desk/ClinicalDeskApp';
 import { PatientApp } from './components/patient/PatientApp';
 import { RuntimeAuditPanel } from './components/RuntimeAuditPanel';
 import { ClinicStoreProvider, useClinicStore } from './store/ClinicStoreContext';
-import type { DemoUiState, DemoViewMode, FontScaleMode } from './types/clinic';
+import type { DemoUiState, DemoViewMode, FontScaleMode, ThemeMode } from './types/clinic';
+
+const THEME_STORAGE_KEY = 'klinik_sehat_lansia_theme_v1';
 
 function readInitialQueryParams(): {
   viewMode: DemoViewMode;
   showHarness: boolean;
   offlineMode: boolean;
   fontScale: FontScaleMode;
+  theme: ThemeMode;
 } {
   if (typeof window === 'undefined') {
-    return { viewMode: 'split', showHarness: false, offlineMode: false, fontScale: 'normal' };
+    return {
+      viewMode: 'split',
+      showHarness: false,
+      offlineMode: false,
+      fontScale: 'normal',
+      theme: 'light',
+    };
   }
   const params = new URLSearchParams(window.location.search);
   const viewParam = params.get('view');
@@ -37,7 +49,23 @@ function readInitialQueryParams(): {
   const scaleParam = params.get('scale');
   const fontScale: FontScaleMode =
     scaleParam === 'aplus' || scaleParam === 'zoom200' ? scaleParam : 'normal';
-  return { viewMode, showHarness, offlineMode, fontScale };
+
+  const themeParam = params.get('theme');
+  let theme: ThemeMode = 'light';
+  if (themeParam === 'dark' || themeParam === 'light') {
+    theme = themeParam;
+  } else {
+    try {
+      const savedTheme = window.localStorage.getItem(THEME_STORAGE_KEY);
+      if (savedTheme === 'dark' || savedTheme === 'light') {
+        theme = savedTheme;
+      }
+    } catch {
+      // Abaikan apabila storage tidak tersedia
+    }
+  }
+
+  return { viewMode, showHarness, offlineMode, fontScale, theme };
 }
 
 const PrototypeWorkspace: React.FC = () => {
@@ -50,13 +78,30 @@ const PrototypeWorkspace: React.FC = () => {
   const [demoUiState, setDemoUiState] = useState<DemoUiState>('normal');
   const [offlineMode, setOfflineMode] = useState(initial.offlineMode);
   const [fontScale, setFontScale] = useState<FontScaleMode>(initial.fontScale);
+  const [theme, setTheme] = useState<ThemeMode>(initial.theme);
   const [grayscaleSim, setGrayscaleSim] = useState(false);
   const [auditOpen, setAuditOpen] = useState(false);
+  const [timeoutSimTrigger, setTimeoutSimTrigger] = useState(0);
+
+  // Sinkronisasi atribut data-theme pada root dokumen & localStorage
+  useEffect(() => {
+    if (typeof document !== 'undefined') {
+      document.documentElement.dataset.theme = theme;
+    }
+    try {
+      window.localStorage.setItem(THEME_STORAGE_KEY, theme);
+    } catch {
+      // Abaikan apabila storage penuh
+    }
+  }, [theme]);
 
   // Pintasan keyboard Alt+D atau Ctrl+Shift+D untuk menampilkan/menyembunyikan bar kontrol demo
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.altKey && e.key.toLowerCase() === 'd') || (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'd')) {
+      if (
+        (e.altKey && e.key.toLowerCase() === 'd') ||
+        (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'd')
+      ) {
         e.preventDefault();
         setShowHarness((v) => !v);
       }
@@ -65,16 +110,23 @@ const PrototypeWorkspace: React.FC = () => {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
+  const handleToggleTheme = () => {
+    setTheme((prev) => (prev === 'light' ? 'dark' : 'light'));
+  };
+
   const hasActiveSimulation =
     demoUiState !== 'normal' || offlineMode || fontScale === 'zoom200' || grayscaleSim;
 
   return (
-    <div className={`app-shell ${grayscaleSim ? 'sim-grayscale' : ''}`}>
+    <div
+      data-theme={theme}
+      className={`app-shell ${grayscaleSim ? 'sim-grayscale' : ''}`}
+    >
       <a href="#main-workspace" className="skip-link">
         Lewati ke area utama
       </a>
 
-      {/* Bar pengalih peran & pengujian tersembunyi secara default (tampil via ?harness=1 atau Alt+D) */}
+      {/* Bar pengalih peran & pengujian (tampil via ?harness=1 atau Alt+D) */}
       {showHarness && (
         <aside className="proto-bar" aria-label="Pengalih tampilan dan alat uji">
           <div className="proto-bar__inner">
@@ -116,6 +168,20 @@ const PrototypeWorkspace: React.FC = () => {
             </div>
 
             <div className="proto-bar__right">
+              <button
+                type="button"
+                className="proto-tool-btn"
+                aria-pressed={theme === 'dark'}
+                onClick={handleToggleTheme}
+                aria-label={theme === 'dark' ? 'Beralih ke mode terang' : 'Beralih ke mode gelap'}
+              >
+                {theme === 'dark' ? (
+                  <Sun size={14} aria-hidden="true" />
+                ) : (
+                  <Moon size={14} aria-hidden="true" />
+                )}
+                <span>{theme === 'dark' ? 'Terang' : 'Gelap'}</span>
+              </button>
               <button
                 type="button"
                 className="proto-tool-btn"
@@ -169,7 +235,11 @@ const PrototypeWorkspace: React.FC = () => {
                   aria-pressed={offlineMode}
                   onClick={() => setOfflineMode((v) => !v)}
                 >
-                  {offlineMode ? <WifiOff size={14} aria-hidden="true" /> : <Wifi size={14} aria-hidden="true" />}
+                  {offlineMode ? (
+                    <WifiOff size={14} aria-hidden="true" />
+                  ) : (
+                    <Wifi size={14} aria-hidden="true" />
+                  )}
                   <span>{offlineMode ? 'Offline' : 'Online'}</span>
                 </button>
                 <button
@@ -188,6 +258,14 @@ const PrototypeWorkspace: React.FC = () => {
                 >
                   <Eye size={14} aria-hidden="true" />
                   <span>Grayscale</span>
+                </button>
+                <button
+                  type="button"
+                  className="proto-tool-btn"
+                  onClick={() => setTimeoutSimTrigger((n) => n + 1)}
+                >
+                  <Clock size={14} aria-hidden="true" />
+                  <span>Simulasi Idle Loket</span>
                 </button>
               </div>
 
@@ -228,11 +306,16 @@ const PrototypeWorkspace: React.FC = () => {
               demoUiState={demoUiState}
               offlineMode={offlineMode}
               fontScale={fontScale}
+              theme={theme}
+              onToggleTheme={handleToggleTheme}
               onChangeFontScale={setFontScale}
               onResetDemoUiState={() => setDemoUiState('normal')}
             />
             <ClinicalDeskApp
               demoUiState={demoUiState}
+              theme={theme}
+              onToggleTheme={handleToggleTheme}
+              timeoutSimTrigger={timeoutSimTrigger}
               embeddedHeading
               onResetDemoUiState={() => setDemoUiState('normal')}
             />
@@ -245,6 +328,8 @@ const PrototypeWorkspace: React.FC = () => {
               demoUiState={demoUiState}
               offlineMode={offlineMode}
               fontScale={fontScale}
+              theme={theme}
+              onToggleTheme={handleToggleTheme}
               onChangeFontScale={setFontScale}
               onResetDemoUiState={() => setDemoUiState('normal')}
             />
@@ -255,13 +340,20 @@ const PrototypeWorkspace: React.FC = () => {
           <div className="workspace-single-desk">
             <ClinicalDeskApp
               demoUiState={demoUiState}
+              theme={theme}
+              onToggleTheme={handleToggleTheme}
+              timeoutSimTrigger={timeoutSimTrigger}
               onResetDemoUiState={() => setDemoUiState('normal')}
             />
           </div>
         )}
       </main>
 
-      <RuntimeAuditPanel open={auditOpen} onClose={() => setAuditOpen(false)} />
+      <RuntimeAuditPanel
+        open={auditOpen}
+        theme={theme}
+        onClose={() => setAuditOpen(false)}
+      />
     </div>
   );
 };

@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { CheckCircle2, PhoneCall, Volume2, X } from 'lucide-react';
+import { PhoneCall, Volume2, X } from 'lucide-react';
 import type { PatientScreen } from '../types/clinic';
 import { restoreFocusOnDialogClose, speakIndonesian } from '../utils/accessibility';
+import { AlertBanner } from './AlertBanner';
 
 interface HelpModalProps {
   open: boolean;
@@ -21,8 +22,8 @@ const STEP_HELP_COPY: Record<PatientScreen, { title: string; steps: string[] }> 
   L1: {
     title: 'Panduan Beranda Pasien',
     steps: [
-      'Ketuk kotak biru "Daftar Periksa Baru" jika ingin memesan antrean poliklinik.',
-      'Jika sudah punya tiket hari ini, ketuk "Lihat Tiket Saya" untuk melihat nomor antrean dan kode QR.',
+      'Ketuk tombol "Daftar Periksa Baru" jika ingin memesan antrean poliklinik.',
+      'Jika sudah punya tiket hari ini, ketuk "Buka Tiket & Kode QR" untuk melihat nomor antrean dan kode QR.',
       'Gunakan tombol A / A+ di bagian atas untuk memperbesar huruf layar.',
     ],
   },
@@ -30,23 +31,23 @@ const STEP_HELP_COPY: Record<PatientScreen, { title: string; steps: string[] }> 
     title: 'Cara Memilih Poliklinik (Langkah 1 dari 3)',
     steps: [
       'Ketuk satu kotak poliklinik sesuai tujuan berobat Anda (misalnya Poli Lansia atau Poli Umum).',
-      'Setelah kotak bertanda biru dan centang, ketuk tombol biru "Lanjut" di bagian bawah.',
+      'Setelah kotak bertanda dipilih dan centang, ketuk tombol "Lanjut Pilih Jadwal" di bagian bawah.',
       'Jika ragu harus ke poli mana, hubungi petugas loket melalui tombol telepon di bawah.',
     ],
   },
   L3: {
     title: 'Cara Memilih Hari & Sesi (Langkah 2 dari 3)',
     steps: [
-      'Pilih hari kunjungan: Hari Ini, Besok, atau Pilih Hari Lain.',
-      'Pilih Sesi Pagi (08.00 - 11.00) atau Sesi Siang (13.00 - 15.00) yang bertanda "Masih Tersedia".',
-      'Ketuk tombol "Lanjut" untuk memeriksa ulang pesanan Anda.',
+      'Pilih hari kunjungan: Hari Ini, Besok, atau Pilih tanggal lain.',
+      'Pilih Sesi Pagi (08.00 - 11.00) atau Sesi Siang (13.00 - 15.00) yang bertanda "Masih tersedia".',
+      'Ketuk tombol "Lanjut ke Ringkasan" untuk memeriksa ulang pesanan Anda.',
     ],
   },
   L4: {
     title: 'Cara Konfirmasi Jadwal (Langkah 3 dari 3)',
     steps: [
       'Periksa nama pasien, poliklinik, hari, dan sesi pada kotak ringkasan.',
-      'Jika semua sudah benar, ketuk tombol biru "Ya, Pesan Jadwal Sekarang".',
+      'Jika semua sudah benar, ketuk tombol "Ya, Pesan Jadwal Sekarang".',
       'Jika ada yang keliru, ketuk "Ubah Pilihan Jadwal" untuk mengganti pilihan.',
     ],
   },
@@ -105,7 +106,7 @@ export const HelpModal: React.FC<HelpModalProps> = ({ open, currentScreen, onClo
             onClick={onClose}
             aria-label="Tutup jendela bantuan"
           >
-            <X size={22} aria-hidden="true" />
+            <X size={20} aria-hidden="true" />
             <span>Tutup</span>
           </button>
         </div>
@@ -113,38 +114,23 @@ export const HelpModal: React.FC<HelpModalProps> = ({ open, currentScreen, onClo
         <button
           type="button"
           className="btn-pt-secondary"
-          onClick={() =>
-            speakIndonesian(`${content.title}. ${content.steps.join(' ')}`)
-          }
+          onClick={() => speakIndonesian(`${content.title}. ${content.steps.join(' ')}`)}
         >
-          <Volume2 size={22} aria-hidden="true" />
+          <Volume2 size={20} aria-hidden="true" />
           <span>Bacakan Panduan Ini</span>
         </button>
 
-        <ol
-          style={{
-            margin: 0,
-            paddingLeft: '24px',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '12px',
-          }}
-        >
+        <ol className="pt-guide-list" style={{ paddingLeft: 24 }}>
           {content.steps.map((step, idx) => (
-            <li key={idx} className="pt-body pt-body--strong" style={{ fontWeight: 400 }}>
+            <li key={idx} className="pt-body text-primary-color">
               {step}
             </li>
           ))}
         </ol>
 
         <div
-          style={{
-            borderTop: '1px solid #E2E8F0',
-            paddingTop: '14px',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '12px',
-          }}
+          className="pt-stack"
+          style={{ borderTop: '1px solid var(--color-hairline)', paddingTop: 16 }}
         >
           {!confirmingCall && !callSimulated && (
             <button
@@ -158,10 +144,10 @@ export const HelpModal: React.FC<HelpModalProps> = ({ open, currentScreen, onClo
           )}
 
           {confirmingCall && !callSimulated && (
-            <div className="pt-surface" style={{ borderColor: '#0B3D91', backgroundColor: '#EFF6FF' }}>
-              <p className="pt-body pt-body--strong" style={{ color: '#0B3D91' }}>
-                Konfirmasi panggilan ke Loket Klinik Sehat Lansia: (022) 201-4500
-              </p>
+            <div className="pt-stack">
+              <AlertBanner variant="info" title="Konfirmasi Panggilan Loket">
+                Hubungi Loket Klinik Sehat Lansia di nomor <strong>(022) 201-4500</strong>?
+              </AlertBanner>
               <button
                 type="button"
                 className="btn-pt-primary"
@@ -181,14 +167,14 @@ export const HelpModal: React.FC<HelpModalProps> = ({ open, currentScreen, onClo
           )}
 
           {callSimulated && (
-            <div className="pt-surface" style={{ borderColor: '#86EFAC', backgroundColor: '#DCFCE7' }}>
-              <p className="pt-body pt-body--strong" style={{ color: '#14532D', display: 'flex', gap: 8, alignItems: 'center' }}>
-                <CheckCircle2 size={20} aria-hidden="true" />
-                <span>Menghubungkan ke Petugas Loket (022) 201-4500...</span>
-              </p>
-              <p className="pt-caption" style={{ color: '#14532D' }}>
-                Pada perangkat ponsel, tombol ini membuka panggilan telepon langsung ke nomor resmi loket klinik.
-              </p>
+            <div className="pt-stack">
+              <AlertBanner
+                variant="success"
+                title="Menghubungkan ke Petugas Loket (022) 201-4500..."
+              >
+                Pada perangkat ponsel, tombol ini membuka panggilan telepon langsung ke nomor resmi
+                loket klinik.
+              </AlertBanner>
               <a
                 href="tel:0222014500"
                 className="btn-pt-secondary"

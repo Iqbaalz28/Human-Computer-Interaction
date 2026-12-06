@@ -16,6 +16,8 @@ export type DemoUiState = 'normal' | 'loading' | 'empty' | 'error';
 
 export type FontScaleMode = 'normal' | 'aplus' | 'zoom200';
 
+export type ThemeMode = 'light' | 'dark';
+
 export interface PoliInfo {
   id: PoliId;
   prefix: string;
@@ -84,7 +86,8 @@ export interface AuditLogEntry {
     | 'RECALL_PATIENT'
     | 'COMPLETE_PATIENT'
     | 'QUOTA_UPDATE'
-    | 'CANCEL_TICKET';
+    | 'CANCEL_TICKET'
+    | 'AUTO_TIMEOUT_LOCK';
   targetLabel: string;
   detail: string;
 }

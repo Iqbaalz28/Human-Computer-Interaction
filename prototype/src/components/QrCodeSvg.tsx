@@ -37,17 +37,8 @@ export const QrCodeSvg: React.FC<QrCodeSvgProps> = ({ value, size = 188, label }
     <div
       role="img"
       aria-label={label ?? `Kode QR tiket ${value}`}
-      style={{
-        width: size,
-        height: size,
-        backgroundColor: '#FFFFFF',
-        border: '3px solid #111827',
-        borderRadius: '12px',
-        padding: '8px',
-        display: 'inline-flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
+      className="qr-frame"
+      style={{ width: size, height: size }}
       dangerouslySetInnerHTML={{ __html: svgMarkup }}
     />
   );

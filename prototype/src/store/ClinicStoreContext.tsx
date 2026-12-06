@@ -67,6 +67,7 @@ interface ClinicContextValue {
   setCaregiverMode: (enabled: boolean) => void;
   loginStaff: (staffIdInput: string, pinInput: string) => ActionResult;
   logoutStaff: () => void;
+  lockStaffByTimeout: (reasonDetail?: string) => void;
   getSessionAvailability: (poliId: PoliId, dateISO: string, sessionId: SessionId) => SessionAvailability;
   getQueueProgress: (ticket: QueueTicket) => QueueProgressInfo;
   bookReservation: (input: BookReservationInput) => ActionResult<QueueTicket>;
@@ -105,15 +106,23 @@ function loadInitialState(): ClinicStoreState {
   }
 }
 
-function loadOfflineTickets(): QueueTicket[] {
-  if (typeof window === 'undefined') return [];
+function loadOfflineTickets(fallbackState: ClinicStoreState): QueueTicket[] {
+  const fallbackActive = fallbackState.tickets.filter((t) => t.status !== 'dibatalkan');
+  if (typeof window === 'undefined') return fallbackActive;
   try {
     const raw = window.localStorage.getItem(OFFLINE_CACHE_KEY);
-    if (!raw) return [];
+    if (!raw) {
+      window.localStorage.setItem(OFFLINE_CACHE_KEY, JSON.stringify(fallbackActive));
+      return fallbackActive;
+    }
     const parsed = JSON.parse(raw) as QueueTicket[];
-    return Array.isArray(parsed) ? parsed : [];
+    if (Array.isArray(parsed) && parsed.length > 0) {
+      return parsed;
+    }
+    window.localStorage.setItem(OFFLINE_CACHE_KEY, JSON.stringify(fallbackActive));
+    return fallbackActive;
   } catch {
-    return [];
+    return fallbackActive;
   }
 }
 
@@ -128,7 +137,9 @@ function extractQueueOrder(queueNumber: string): number {
 
 export const ClinicStoreProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [state, setState] = useState<ClinicStoreState>(loadInitialState);
-  const [offlineCachedTickets, setOfflineCachedTickets] = useState<QueueTicket[]>(loadOfflineTickets);
+  const [offlineCachedTickets, setOfflineCachedTickets] = useState<QueueTicket[]>(() =>
+    loadOfflineTickets(loadInitialState())
+  );
   const channelRef = useRef<BroadcastChannel | null>(null);
   const prevCalledTicketIdRef = useRef<string | null>(state.activeLoketTicketId);
 
@@ -164,6 +175,9 @@ export const ClinicStoreProvider: React.FC<{ children: React.ReactNode }> = ({ c
       ch.onmessage = (event: MessageEvent<{ type: string; payload: ClinicStoreState }>) => {
         if (event.data?.type === 'SYNC_STATE' && event.data.payload) {
           setState(event.data.payload);
+          setOfflineCachedTickets(
+            event.data.payload.tickets.filter((t) => t.status !== 'dibatalkan')
+          );
         }
       };
     }
@@ -171,9 +185,20 @@ export const ClinicStoreProvider: React.FC<{ children: React.ReactNode }> = ({ c
     const onStorage = (e: StorageEvent) => {
       if (e.key === STORAGE_KEY && e.newValue) {
         try {
-          setState(JSON.parse(e.newValue) as ClinicStoreState);
+          const parsed = JSON.parse(e.newValue) as ClinicStoreState;
+          setState(parsed);
+          setOfflineCachedTickets(parsed.tickets.filter((t) => t.status !== 'dibatalkan'));
         } catch {
           // ignore malformed payload
+        }
+      } else if (e.key === OFFLINE_CACHE_KEY && e.newValue) {
+        try {
+          const parsedCache = JSON.parse(e.newValue) as QueueTicket[];
+          if (Array.isArray(parsedCache)) {
+            setOfflineCachedTickets(parsedCache);
+          }
+        } catch {
+          // ignore malformed cache payload
         }
       }
     };
@@ -297,6 +322,35 @@ export const ClinicStoreProvider: React.FC<{ children: React.ReactNode }> = ({ c
       lastUpdatedAt: nowIsoLocal(),
     }));
   }, [commitState]);
+
+  const lockStaffByTimeout = useCallback(
+    (reasonDetail?: string) => {
+      const ts = nowIsoLocal();
+      commitState((prev) => {
+        if (!prev.staffAuthenticated) return prev;
+        return {
+          ...prev,
+          staffAuthenticated: false,
+          auditLogs: [
+            {
+              id: `aud-${Date.now()}`,
+              timestamp: ts,
+              staffId: prev.staffId,
+              staffName: prev.staffName,
+              action: 'AUTO_TIMEOUT_LOCK',
+              targetLabel: `Sesi Loket • ${prev.staffId}`,
+              detail:
+                reasonDetail ??
+                'Sesi loket dikunci otomatis karena tidak ada aktivitas (SPR-03)',
+            },
+            ...prev.auditLogs,
+          ],
+          lastUpdatedAt: ts,
+        };
+      });
+    },
+    [commitState]
+  );
 
   const getSessionAvailability = useCallback(
     (poliId: PoliId, dateISO: string, sessionId: SessionId): SessionAvailability => {
@@ -890,6 +944,7 @@ export const ClinicStoreProvider: React.FC<{ children: React.ReactNode }> = ({ c
     setCaregiverMode,
     loginStaff,
     logoutStaff,
+    lockStaffByTimeout,
     getSessionAvailability,
     getQueueProgress,
     bookReservation,

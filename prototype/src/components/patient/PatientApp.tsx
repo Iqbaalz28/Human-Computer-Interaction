@@ -1,8 +1,16 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { HeartHandshake, PhoneCall, Volume2, VolumeX } from 'lucide-react';
+import { HeartHandshake, Moon, PhoneCall, Sun, Volume2, VolumeX } from 'lucide-react';
 import { POLI_LIST } from '../../data/seedData';
 import { useClinicStore } from '../../store/ClinicStoreContext';
-import type { DemoUiState, FontScaleMode, PatientScreen, PoliId, QueueTicket, SessionId } from '../../types/clinic';
+import type {
+  DemoUiState,
+  FontScaleMode,
+  PatientScreen,
+  PoliId,
+  QueueTicket,
+  SessionId,
+  ThemeMode,
+} from '../../types/clinic';
 import { speakIndonesian, stopSpeaking } from '../../utils/accessibility';
 import { addDaysISO, formatDateIndo, getSessionLabel } from '../../utils/privacy';
 import { HelpModal } from '../HelpModal';
@@ -17,6 +25,8 @@ interface PatientAppProps {
   demoUiState: DemoUiState;
   offlineMode: boolean;
   fontScale: FontScaleMode;
+  theme: ThemeMode;
+  onToggleTheme: () => void;
   onChangeFontScale: (mode: FontScaleMode) => void;
   onResetDemoUiState: () => void;
 }
@@ -25,6 +35,8 @@ export const PatientApp: React.FC<PatientAppProps> = ({
   demoUiState,
   offlineMode,
   fontScale,
+  theme,
+  onToggleTheme,
   onChangeFontScale,
   onResetDemoUiState,
 }) => {
@@ -119,7 +131,7 @@ export const PatientApp: React.FC<PatientAppProps> = ({
       aria-label="Aplikasi Pasien Lansia dan Pendamping"
       className={`patient-shell ${scaleClass}`}
     >
-      {/* Header 1 Baris Bersih */}
+      {/* Header Tenang & Aksesibel */}
       <header className="patient-header">
         <div className="patient-header__top">
           <div className="patient-brand">
@@ -129,13 +141,17 @@ export const PatientApp: React.FC<PatientAppProps> = ({
             <span className="patient-brand__name">Klinik Sehat</span>
           </div>
 
-          <div className="patient-header__tools" role="group" aria-label="Pengaturan ukuran huruf dan suara">
+          <div
+            className="patient-header__tools"
+            role="group"
+            aria-label="Pengaturan ukuran huruf, tema, dan pembaca suara"
+          >
             <button
               type="button"
               className="tool-pill-btn"
               aria-pressed={fontScale === 'normal'}
               onClick={() => onChangeFontScale('normal')}
-              aria-label="Ukuran huruf normal"
+              aria-label="Ukuran huruf normal 18 piksel"
             >
               A
             </button>
@@ -151,11 +167,28 @@ export const PatientApp: React.FC<PatientAppProps> = ({
             <button
               type="button"
               className="tool-pill-btn"
+              aria-pressed={theme === 'dark'}
+              onClick={onToggleTheme}
+              aria-label={theme === 'dark' ? 'Gunakan tampilan terang' : 'Gunakan tampilan gelap'}
+            >
+              {theme === 'dark' ? (
+                <Sun size={18} aria-hidden="true" />
+              ) : (
+                <Moon size={18} aria-hidden="true" />
+              )}
+            </button>
+            <button
+              type="button"
+              className="tool-pill-btn"
               aria-pressed={isSpeaking}
               onClick={handleReadAloudCurrentScreen}
               aria-label={isSpeaking ? 'Hentikan suara pembaca layar' : 'Bacakan isi layar ini'}
             >
-              {isSpeaking ? <VolumeX size={18} aria-hidden="true" /> : <Volume2 size={18} aria-hidden="true" />}
+              {isSpeaking ? (
+                <VolumeX size={18} aria-hidden="true" />
+              ) : (
+                <Volume2 size={18} aria-hidden="true" />
+              )}
               <span>{isSpeaking ? 'Stop' : 'Baca'}</span>
             </button>
           </div>
@@ -221,7 +254,7 @@ export const PatientApp: React.FC<PatientAppProps> = ({
         )}
       </main>
 
-      {/* Footer Bantuan Persisten (Gelap Tenang AAA 14.6:1, tidak memicu panik) */}
+      {/* Footer Bantuan Persisten (Kontras AAA tenang, selalu mudah ditemukan) */}
       <footer className="patient-footer-help">
         <button
           type="button"

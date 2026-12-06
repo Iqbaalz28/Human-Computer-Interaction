@@ -1,21 +1,19 @@
 import React, { useState } from 'react';
 import {
-  AlertTriangle,
   ArrowLeft,
   BellRing,
-  CheckCircle2,
   ClipboardList,
   Download,
   MessageSquareShare,
   RefreshCw,
   Trash2,
-  WifiOff,
 } from 'lucide-react';
 import { POLI_LIST } from '../../data/seedData';
 import { useClinicStore } from '../../store/ClinicStoreContext';
 import type { DemoUiState, QueueTicket } from '../../types/clinic';
 import { formatDateIndo } from '../../utils/privacy';
 import { downloadTicketAsPng } from '../../utils/ticketCanvas';
+import { AlertBanner } from '../AlertBanner';
 import { QrCodeSvg } from '../QrCodeSvg';
 import { StatusBadge } from '../StatusBadge';
 
@@ -42,7 +40,7 @@ export const TicketViewL5: React.FC<TicketViewL5Props> = ({
 
   if (demoUiState === 'loading' && !offlineMode) {
     return (
-      <div aria-busy="true" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <div aria-busy="true" aria-label="Sedang memuat tiket antrean" className="pt-stack">
         <div className="skeleton-block" style={{ height: 48, width: '100%' }} />
         <div className="skeleton-block" style={{ height: 340, width: '100%' }} />
         <div className="skeleton-block" style={{ height: 140, width: '100%' }} />
@@ -52,14 +50,11 @@ export const TicketViewL5: React.FC<TicketViewL5Props> = ({
 
   if (demoUiState === 'error' && !offlineMode) {
     return (
-      <div className="pt-surface" role="alert" style={{ backgroundColor: '#FEE2E2', borderColor: '#991B1B' }}>
-        <h1 className="pt-subtitle" style={{ color: '#7F1D1D', display: 'flex', alignItems: 'center', gap: 8 }}>
-          <AlertTriangle size={22} aria-hidden="true" />
-          <span>Gagal Memperbarui Status Antrean</span>
-        </h1>
-        <p className="pt-body" style={{ color: '#7F1D1D' }}>
-          Koneksi terputus saat mengambil pembaruan antrean. Anda dapat memuat ulang atau melihat tiket tersimpan secara offline.
-        </p>
+      <div className="pt-stack">
+        <AlertBanner variant="danger" title="Gagal Memperbarui Status Antrean">
+          Koneksi terputus saat mengambil pembaruan antrean. Anda dapat memuat ulang atau melihat
+          tiket tersimpan secara offline.
+        </AlertBanner>
         <button type="button" className="btn-pt-primary" onClick={onResetDemoUiState}>
           <RefreshCw size={20} aria-hidden="true" />
           <span>Muat Ulang Tiket</span>
@@ -76,8 +71,13 @@ export const TicketViewL5: React.FC<TicketViewL5Props> = ({
 
   if (!ticket) {
     return (
-      <div className="pt-surface">
-        <button type="button" className="btn-pt-back" onClick={onBackHome} style={{ alignSelf: 'flex-start' }}>
+      <div className="pt-surface pt-stack">
+        <button
+          type="button"
+          className="btn-pt-back"
+          onClick={onBackHome}
+          style={{ alignSelf: 'flex-start' }}
+        >
           <ArrowLeft size={18} aria-hidden="true" />
           <span>Beranda</span>
         </button>
@@ -107,61 +107,44 @@ export const TicketViewL5: React.FC<TicketViewL5Props> = ({
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+    <div className="pt-stack">
       <div className="wizard-topbar">
         <button type="button" className="btn-pt-back" onClick={onBackHome}>
           <ArrowLeft size={18} aria-hidden="true" />
           <span>Beranda</span>
         </button>
-        <span className="pt-caption" style={{ fontWeight: 700, color: '#0B3D91' }}>
+        <span className="pt-caption pt-body--strong text-accent-primary">
           Loket Prioritas Lansia
         </span>
       </div>
 
       {offlineMode && (
-        <div
-          role="status"
-          className="pt-surface"
-          style={{ backgroundColor: '#FEF3C7', borderColor: '#D97706', padding: '10px 14px' }}
-        >
-          <p className="pt-caption" style={{ color: '#78350F', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 8 }}>
-            <WifiOff size={18} aria-hidden="true" />
-            <span>Tersimpan di HP (Bisa dipakai tanpa internet)</span>
-          </p>
-        </div>
+        <AlertBanner variant="offline" title="Tersimpan di HP (Bisa dipakai tanpa internet)">
+          Tiket dan kode QR ini dibaca langsung dari penyimpanan lokal perangkat Anda.
+        </AlertBanner>
       )}
 
       {ticket.status === 'dipanggil' && (
-        <div
-          role="alert"
-          className="pt-surface"
-          style={{ backgroundColor: '#991B1B', borderColor: '#7F1D1D', color: '#FFFFFF' }}
-        >
-          <p className="pt-subtitle" style={{ color: '#FFFFFF', display: 'flex', alignItems: 'center', gap: 10 }}>
+        <div role="alert" className="pt-called-banner">
+          <p className="pt-subtitle row-inline" style={{ color: 'inherit' }}>
             <BellRing size={24} aria-hidden="true" />
             <span>Giliran Anda Dipanggil</span>
           </p>
-          <p className="pt-body" style={{ color: '#FFFFFF' }}>
+          <p className="pt-body" style={{ color: 'inherit' }}>
             Silakan menuju <strong>{poli?.roomName ?? ticket.poliName}</strong>.
           </p>
         </div>
       )}
 
       {/* Momen Utama: Kartu Tiket Digital Klinik Bergaya Struk Resmi */}
-      <section aria-label="Kartu tiket antrean digital" className="pt-ticket-card">
-        <div
-          style={{
-            backgroundColor: '#0B3D91',
-            color: '#FFFFFF',
-            padding: '12px 16px',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            gap: 8,
-            flexWrap: 'wrap',
-          }}
-        >
-          <span style={{ fontSize: 15, fontWeight: 700 }}>Tiket Antrean Klinik</span>
+      <section
+        aria-label="Kartu tiket antrean digital"
+        className={`pt-ticket-card${ticket.status === 'dipanggil' ? ' pt-ticket-card--called' : ''}`}
+      >
+        <div className="pt-ticket-header pt-ticket-header--brand">
+          <span className="pt-caption" style={{ fontWeight: 700, color: 'inherit' }}>
+            Tiket Antrean Klinik
+          </span>
           <StatusBadge
             variant={
               ticket.status === 'dipanggil'
@@ -170,7 +153,13 @@ export const TicketViewL5: React.FC<TicketViewL5Props> = ({
                   ? 'success'
                   : 'warning'
             }
-            icon={ticket.status === 'dipanggil' ? 'bell' : ticket.status === 'terdaftar' ? 'clock' : 'check'}
+            icon={
+              ticket.status === 'dipanggil'
+                ? 'bell'
+                : ticket.status === 'terdaftar'
+                  ? 'clock'
+                  : 'check'
+            }
             label={
               ticket.status === 'dipanggil'
                 ? 'Dipanggil'
@@ -183,54 +172,45 @@ export const TicketViewL5: React.FC<TicketViewL5Props> = ({
           />
         </div>
 
-        <div style={{ padding: '18px 16px', display: 'flex', flexDirection: 'column', gap: 14, alignItems: 'center', textAlign: 'center' }}>
+        <div className="pt-ticket-hero">
           <div>
-            <h1 className="pt-caption" style={{ fontWeight: 700 }}>
-              Nomor antrean Anda
-            </h1>
+            <h1 className="pt-caption pt-body--strong">Nomor antrean Anda</h1>
             <div className="queue-number-hero" style={{ marginTop: 4 }}>
               {ticket.queueNumber}
             </div>
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+          <div className="stack-xs" style={{ alignItems: 'center' }}>
             <p className="pt-body pt-body--strong">{ticket.poliName}</p>
-            <p className="pt-caption">{formatDateIndo(ticket.dateISO, state.referenceTodayISO)}</p>
+            <p className="pt-caption">
+              {formatDateIndo(ticket.dateISO, state.referenceTodayISO)}
+            </p>
             <p className="pt-caption">{ticket.sessionLabel}</p>
-            <p className="pt-caption" style={{ fontWeight: 700, color: '#111827', marginTop: 4 }}>
-              {ticket.patientName} ({ticket.patientAge} thn) · NIK <code>{ticket.nikMasked}</code>
+            <p className="pt-caption pt-body--strong" style={{ marginTop: 4 }}>
+              {ticket.patientName} ({ticket.patientAge} thn) · NIK{' '}
+              <code className="mono-code">{ticket.nikMasked}</code>
             </p>
           </div>
 
-          <div className="pt-ticket-perforation" style={{ width: '100%', paddingTop: 16, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
-            <QrCodeSvg value={qrPayload} size={176} label={`Kode QR tiket ${ticket.bookingCode}`} />
-            <p className="pt-caption" style={{ fontFamily: 'var(--font-mono)', fontWeight: 700, color: '#111827' }}>
-              Kode: {ticket.bookingCode}
-            </p>
+          <div className="pt-ticket-perforation pt-ticket-qr-panel" style={{ width: '100%' }}>
+            <QrCodeSvg
+              value={qrPayload}
+              size={180}
+              label={`Kode QR tiket ${ticket.bookingCode}`}
+            />
+            <p className="pt-caption pt-body--strong mono-code">Kode: {ticket.bookingCode}</p>
           </div>
 
-          <div
-            style={{
-              width: '100%',
-              backgroundColor: '#F8FAFC',
-              borderRadius: '10px',
-              padding: '12px 14px',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 6,
-              textAlign: 'left',
-            }}
-            aria-live="polite"
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+          <div className="pt-progress-box" aria-live="polite">
+            <div className="row-between">
               <span className="pt-caption">Sedang dilayani sekarang:</span>
-              <strong className="pt-caption" style={{ fontFamily: 'var(--font-mono)', color: '#0B3D91' }}>
+              <strong className="pt-caption mono-code text-accent-primary">
                 {progress.currentlyServingNumber}
               </strong>
             </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+            <div className="row-between">
               <span className="pt-caption">Sisa antrean di depan:</span>
-              <strong className="pt-caption" style={{ color: '#111827' }}>
+              <strong className="pt-caption text-primary-color">
                 {ticket.status === 'dipanggil'
                   ? '0 orang (Giliran Anda)'
                   : ticket.status === 'selesai'
@@ -243,19 +223,19 @@ export const TicketViewL5: React.FC<TicketViewL5Props> = ({
       </section>
 
       {/* Panduan 3 Poin Pra-Kunjungan */}
-      <section aria-label="Yang perlu dibawa dan dilakukan" className="pt-surface" style={{ backgroundColor: '#EFF6FF', borderColor: '#BFDBFE' }}>
-        <h2 className="pt-body pt-body--strong" style={{ color: '#0B3D91', display: 'flex', alignItems: 'center', gap: 8 }}>
+      <section aria-label="Yang perlu dibawa dan dilakukan" className="pt-guide-card">
+        <h2 className="pt-body pt-body--strong row-inline" style={{ color: 'inherit' }}>
           <ClipboardList size={20} aria-hidden="true" />
           <span>Yang perlu dibawa dan dilakukan</span>
         </h2>
-        <ol style={{ margin: 0, paddingLeft: 22, display: 'flex', flexDirection: 'column', gap: 6 }}>
-          <li className="pt-caption" style={{ color: '#111827' }}>
+        <ol className="pt-guide-list">
+          <li className="pt-caption text-primary-color">
             Bawa <strong>KTP asli</strong> dan <strong>Kartu BPJS</strong> (bila ada).
           </li>
-          <li className="pt-caption" style={{ color: '#111827' }}>
+          <li className="pt-caption text-primary-color">
             Tunjukkan layar kode QR ini kepada petugas di Loket 1.
           </li>
-          <li className="pt-caption" style={{ color: '#111827' }}>
+          <li className="pt-caption text-primary-color">
             Tunggu panggilan nomor <strong>{ticket.queueNumber}</strong> di ruang tunggu.
           </li>
         </ol>
@@ -267,12 +247,9 @@ export const TicketViewL5: React.FC<TicketViewL5Props> = ({
       </button>
 
       {savedFeedback && (
-        <div role="status" className="pt-surface" style={{ backgroundColor: '#DCFCE7', borderColor: '#166534', padding: '10px 14px' }}>
-          <p className="pt-caption" style={{ color: '#14532D', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 8 }}>
-            <CheckCircle2 size={18} aria-hidden="true" />
-            <span>Gambar tiket berhasil diunduh.</span>
-          </p>
-        </div>
+        <AlertBanner variant="success" title="Gambar tiket berhasil diunduh.">
+          Tiket dengan NIK tersamarkan telah disimpan ke galeri perangkat Anda.
+        </AlertBanner>
       )}
 
       <button type="button" className="btn-pt-secondary" onClick={() => onShareTicket(ticket)}>
@@ -283,8 +260,7 @@ export const TicketViewL5: React.FC<TicketViewL5Props> = ({
       {ticket.status === 'terdaftar' && !offlineMode && !confirmCancel && (
         <button
           type="button"
-          className="btn-pt-secondary"
-          style={{ borderColor: '#991B1B', color: '#7F1D1D' }}
+          className="btn-pt-danger-outline"
           onClick={() => setConfirmCancel(true)}
         >
           <Trash2 size={18} aria-hidden="true" />
@@ -293,14 +269,18 @@ export const TicketViewL5: React.FC<TicketViewL5Props> = ({
       )}
 
       {confirmCancel && (
-        <div className="pt-surface" style={{ backgroundColor: '#FEE2E2', borderColor: '#991B1B' }}>
-          <p className="pt-body pt-body--strong" style={{ color: '#7F1D1D' }}>
+        <div className="pt-stack">
+          <AlertBanner variant="danger" title="Konfirmasi Pembatalan">
             Yakin membatalkan antrean {ticket.queueNumber} ({ticket.poliName})?
-          </p>
+          </AlertBanner>
           <button type="button" className="btn-pt-danger" onClick={handleConfirmCancel}>
             <span>Ya, Batalkan Jadwal</span>
           </button>
-          <button type="button" className="btn-pt-secondary" onClick={() => setConfirmCancel(false)}>
+          <button
+            type="button"
+            className="btn-pt-secondary"
+            onClick={() => setConfirmCancel(false)}
+          >
             <span>Tidak, Simpan Jadwal</span>
           </button>
         </div>

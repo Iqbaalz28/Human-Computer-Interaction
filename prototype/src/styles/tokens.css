@@ -1,55 +1,91 @@
 /* ==========================================================================
-   Design Tokens — Klinik Sehat Lansia
-   Sistem warna netral tenang berkarakter kertas klinik + WCAG 2.2 AAA
+   Design System Tokens — Klinik Sehat Lansia
+   Apple-Inspired Calm Clinical Clarity · Light & Dark Mode
+   100% WCAG 2.2 AAA (>= 7:1 text) & SC 1.4.11 (>= 3:1 interactive borders)
    ========================================================================== */
 
-:root {
-  /* Typography */
-  --font-sans: 'Atkinson Hyperlegible', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+:root,
+[data-theme='light'] {
+  color-scheme: light;
 
-  /* Neutral Surfaces (3-tier depth, tenang tanpa gradien/glow) */
-  --color-bg-canvas: #F3F5F8;
+  /* 1. Typography System (Zero External Font Dependency) */
+  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* 2. Color Tokens — Light Mode (Calm Neutral Off-White & Pure White) */
+  --color-bg-canvas: #F5F5F7;
   --color-bg-surface: #FFFFFF;
-  --color-bg-subtle: #F8FAFC;
-  --color-bg-selected: #EFF6FF;
-  --color-bg-chrome: #18181B;
+  --color-bg-subtle: #EEF0F4;
+  --color-bg-selected: #EBF3FF;
+  --color-bg-hover: #E6E9EF;
+  --color-bg-disabled: #E5E7EB;
+  --color-bg-backdrop: rgba(15, 23, 42, 0.56);
 
-  /* Text Roles (WCAG 2.2 AAA Verified >= 7:1) */
-  --color-text-primary: #111827;      /* 17.74:1 on #FFFFFF */
-  --color-text-secondary: #334155;    /* 10.35:1 on #FFFFFF */
-  --color-text-muted: #475569;        /* 7.55:1 on #FFFFFF (tetap AAA!) */
-  --color-text-on-dark: #F8FAFC;
+  /* Text Hierarchy (All >= 7.0:1 WCAG AAA) */
+  --color-text-primary: #111827;      /* 17.74:1 on #FFFFFF | 16.29:1 on #F5F5F7 */
+  --color-text-secondary: #424A57;    /* 8.94:1 on #FFFFFF  | 7.84:1 on #EEF0F4 */
+  --color-text-muted: #424A57;        /* Kept AAA >= 7.84:1 across all surfaces */
+  --color-text-disabled: #374151;     /* High-legibility disabled text */
 
-  /* Brand & Action Accent (Satu aksen biru klinik berwibawa) */
-  --color-action-primary: #0B3D91;          /* 10.04:1 with #FFFFFF */
-  --color-action-primary-pressed: #082D6E;  /* 13.04:1 with #FFFFFF */
+  /* Primary Accent (Calm Clinical Blue) */
+  --color-action-primary: #0047AB;          /* 8.44:1 with #FFFFFF & on #FFFFFF */
+  --color-action-primary-hover: #00378A;    /* 10.97:1 with #FFFFFF */
   --color-action-primary-fg: #FFFFFF;
-  --color-action-quiet-dark: #1E293B;       /* 14.63:1 with #FFFFFF */
+  --color-action-quiet-dark: #1F2937;       /* 14.68:1 with #FFFFFF */
+  --color-action-quiet-dark-hover: #111827; /* 17.74:1 with #FFFFFF */
+  --color-action-quiet-dark-fg: #FFFFFF;
 
-  /* Semantic Status Tokens (Selalu berpasangan dengan ikon + teks) */
+  /* Secondary Accent (Muted Clinical Teal) */
+  --color-accent-teal: #0F5E59;       /* 7.59:1 with #FFFFFF & on #FFFFFF */
+  --color-accent-teal-fg: #FFFFFF;
+  --color-accent-teal-soft-fg: #0D524E;
+  --color-accent-teal-soft-bg: #E6F4F3; /* 7.97:1 */
+
+  /* Semantic Status Tokens (Never color-only; always paired with icon + text) */
+  --color-status-info-fg: #00419E;
+  --color-status-info-bg: #EBF3FF;          /* 8.35:1 */
+  --color-status-info-border: #0047AB;
+
   --color-status-success-fg: #14532D;
-  --color-status-success-bg: #DCFCE7;       /* 8.30:1 */
+  --color-status-success-bg: #ECFDF3;       /* 8.64:1 */
+  --color-status-success-border: #15803D;
+
   --color-status-warning-fg: #78350F;
-  --color-status-warning-bg: #FEF3C7;       /* 8.15:1 */
+  --color-status-warning-bg: #FEF7E0;       /* 8.47:1 */
+  --color-status-warning-border: #92400E;   /* 6.62:1 on #FEF7E0 */
+
   --color-status-danger-fg: #FFFFFF;
   --color-status-danger-bg: #991B1B;        /* 8.31:1 */
-  --color-status-danger-soft-fg: #7F1D1D;
-  --color-status-danger-soft-bg: #FEE2E2;   /* 8.20:1 */
-  --color-status-info-fg: #0B3D91;
-  --color-status-info-bg: #DBEAFE;
+  --color-status-danger-hover: #7F1D1D;     /* 10.22:1 */
+  --color-status-danger-soft-fg: #991B1B;
+  --color-status-danger-soft-bg: #FEF2F2;   /* 7.60:1 */
+  --color-status-danger-border: #B91C1C;    /* 6.47:1 on #FFFFFF */
 
-  /* Borders: hairline untuk wadah statis; tegas (>= 3:1) untuk kontrol interaktif */
-  --color-hairline: #E2E8F0;
-  --color-border-strong: #CBD5E1;
-  --color-border-interactive: #64748B;      /* 4.76:1 on #FFFFFF (SC 1.4.11) */
-  --color-focus-ring: #1D4ED8;              /* 6.70:1 on #FFFFFF */
+  /* Borders & Focus (SC 1.4.11 >= 3:1 on all interactive controls) */
+  --color-hairline: #DFE3EA;
+  --color-border-strong: #4B5563;           /* 7.56:1 on #FFFFFF */
+  --color-border-interactive: #6B7280;      /* 4.83:1 on #FFFFFF | 4.44:1 on #F5F5F7 */
+  --color-border-disabled: #6B7280;
+  --color-focus-ring: #0047AB;              /* 8.44:1 on #FFFFFF */
+  --color-focus-glow: rgba(0, 71, 171, 0.22);
 
-  /* Neutral Elevation */
-  --shadow-shell: 0 4px 20px rgba(15, 23, 42, 0.06);
-  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04);
+  /* Skeleton Shimmer */
+  --color-skeleton-base: #E2E6EE;
+  --color-skeleton-highlight: #F1F4F9;
 
-  /* 4px / 8px Spacing Scale */
+  /* Selection */
+  --color-selection-bg: #DBEAFE;
+  --color-selection-fg: #111827;
+
+  /* 3. Subtle Elevation Shadows (Apple-inspired crisp diffused depth) */
+  --shadow-shell: 0 10px 30px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.05);
+  --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.03);
+  --shadow-elevated: 0 4px 14px rgba(15, 23, 42, 0.08);
+  --shadow-modal: 0 24px 60px rgba(15, 23, 42, 0.22), 0 4px 16px rgba(15, 23, 42, 0.1);
+  --shadow-segment-active: 0 1px 3px rgba(15, 23, 42, 0.12);
+
+  /* 4. Spacing Scale (4px / 8px rhythm + AR-02 16px patient gap) */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -57,50 +93,134 @@
   --space-5: 20px;
   --space-6: 24px;
   --space-8: 32px;
+  --space-patient-gap: 16px;
 
-  /* Nested Radii */
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-xl: 20px;
+  /* 5. Controlled Rounded Geometry */
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+  --radius-xl: 24px;
   --radius-pill: 9999px;
 
-  /* Touch Target Floors (AR-02: >= 48-72dp untuk mode pasien) */
+  /* 6. Touch Target Floors (AR-02: 56-72dp actions/cards, 48dp compact floor) */
   --touch-secondary: 48px;
-  --touch-button: 54px;
+  --touch-button: 56px;
   --touch-primary: 60px;
   --touch-card: 72px;
 
-  /* Patient Typography Scale */
-  --pt-caption: 15px;
-  --pt-body: 17px;
+  /* 7. Patient Typography Scale (AR-03 >= 18px body base) */
+  --pt-caption: 16px;
+  --pt-body: 18px;
   --pt-label: 18px;
-  --pt-subtitle: 21px;
-  --pt-title: 24px;
-  --pt-queue: 44px;
+  --pt-subtitle: 22px;
+  --pt-title: 26px;
+  --pt-queue: 48px;
 
-  /* Motion */
+  /* 8. Motion & Micro-interaction Tokens */
   --duration-fast: 140ms;
-  --duration-normal: 180ms;
-  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --duration-normal: 200ms;
+  --duration-slow: 320ms;
+  --ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Mode A+ Lansia */
+/* ==========================================================================
+   Dark Mode — Deep Charcoal Calm Clinical Palette (100% WCAG 2.2 AAA)
+   ========================================================================== */
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --color-bg-canvas: #0B0F17;
+  --color-bg-surface: #141A24;
+  --color-bg-subtle: #1D2533;
+  --color-bg-selected: #0E223D;
+  --color-bg-hover: #253042;
+  --color-bg-disabled: #1F2735;
+  --color-bg-backdrop: rgba(3, 7, 18, 0.78);
+
+  /* Text Hierarchy (All >= 9.57:1 WCAG AAA) */
+  --color-text-primary: #F5F7FA;      /* 16.27:1 on #141A24 | 17.87:1 on #0B0F17 */
+  --color-text-secondary: #C3CDD9;    /* 10.85:1 on #141A24 | 9.57:1 on #1D2533 */
+  --color-text-muted: #C3CDD9;
+  --color-text-disabled: #9BA8BA;
+
+  /* Primary Accent (Luminous Calm Blue — Dark Mode) */
+  --color-action-primary: #7CC0FF;          /* 9.78:1 with #07111F | 9.01:1 on #141A24 */
+  --color-action-primary-hover: #9CD0FF;    /* 11.61:1 with #07111F */
+  --color-action-primary-fg: #07111F;
+  --color-action-quiet-dark: #E2E8F0;       /* 14.37:1 with #0B0F17 */
+  --color-action-quiet-dark-hover: #F8FAFC;
+  --color-action-quiet-dark-fg: #0B0F17;
+
+  /* Secondary Accent (Soft Mint Teal — Dark Mode) */
+  --color-accent-teal: #5EEAD4;       /* 12.25:1 with #051918 | 11.80:1 on #141A24 */
+  --color-accent-teal-fg: #051918;
+  --color-accent-teal-soft-fg: #86F3E1;
+  --color-accent-teal-soft-bg: #0D2B2A; /* 11.40:1 */
+
+  /* Semantic Status Tokens (All >= 8.31:1 WCAG AAA) */
+  --color-status-info-fg: #A5D4FF;
+  --color-status-info-bg: #0E223D;          /* 10.24:1 */
+  --color-status-info-border: #7CC0FF;
+
+  --color-status-success-fg: #86EFAC;
+  --color-status-success-bg: #0E291A;       /* 11.07:1 */
+  --color-status-success-border: #4ADE80;
+
+  --color-status-warning-fg: #FCD34D;
+  --color-status-warning-bg: #2E2008;       /* 10.98:1 */
+  --color-status-warning-border: #FBBF24;   /* 9.48:1 on #2E2008 */
+
+  --color-status-danger-fg: #FFFFFF;
+  --color-status-danger-bg: #991B1B;        /* 8.31:1 */
+  --color-status-danger-hover: #B91C1C;
+  --color-status-danger-soft-fg: #FCA5A5;
+  --color-status-danger-soft-bg: #331215;   /* 8.94:1 */
+  --color-status-danger-border: #F87171;    /* 6.31:1 on #141A24 */
+
+  /* Borders & Focus (SC 1.4.11 >= 6.19:1) */
+  --color-hairline: #273244;
+  --color-border-strong: #A6B2C4;           /* 8.14:1 on #141A24 */
+  --color-border-interactive: #8E9BAE;      /* 6.19:1 on #141A24 | 6.80:1 on #0B0F17 */
+  --color-border-disabled: #64748B;
+  --color-focus-ring: #7CC0FF;              /* 9.01:1 on #141A24 */
+  --color-focus-glow: rgba(124, 192, 255, 0.28);
+
+  /* Skeleton Shimmer */
+  --color-skeleton-base: #1F2937;
+  --color-skeleton-highlight: #2C394E;
+
+  /* Selection */
+  --color-selection-bg: #1E3A5F;
+  --color-selection-fg: #F5F7FA;
+
+  /* Subtle Dark Elevation */
+  --shadow-shell: 0 14px 36px rgba(0, 0, 0, 0.45), 0 1px 3px rgba(0, 0, 0, 0.35);
+  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.35);
+  --shadow-elevated: 0 6px 18px rgba(0, 0, 0, 0.45);
+  --shadow-modal: 0 28px 64px rgba(0, 0, 0, 0.65);
+  --shadow-segment-active: 0 1px 3px rgba(0, 0, 0, 0.45);
+}
+
+/* ==========================================================================
+   Mode A+ Lansia (Teks Besar ~122%)
+   ========================================================================== */
 .patient-scale-aplus {
-  --pt-caption: 18px;
-  --pt-body: 21px;
-  --pt-label: 21px;
-  --pt-subtitle: 24px;
-  --pt-title: 28px;
-  --pt-queue: 50px;
+  --pt-caption: 19px;
+  --pt-body: 22px;
+  --pt-label: 22px;
+  --pt-subtitle: 26px;
+  --pt-title: 30px;
+  --pt-queue: 54px;
 }
 
-/* Simulasi OS Font Scaling 200% */
+/* ==========================================================================
+   Simulasi OS Font Scaling 200% (WCAG 2.2 SC 1.4.4 — Body 18px -> 36px)
+   ========================================================================== */
 .patient-scale-200 {
-  --pt-caption: 21px;
-  --pt-body: 25px;
-  --pt-label: 24px;
-  --pt-subtitle: 27px;
-  --pt-title: 32px;
-  --pt-queue: 54px;
+  --pt-caption: 24px;
+  --pt-body: 36px;
+  --pt-label: 30px;
+  --pt-subtitle: 34px;
+  --pt-title: 38px;
+  --pt-queue: 58px;
 }

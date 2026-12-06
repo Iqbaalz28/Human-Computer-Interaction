@@ -1,7 +1,7 @@
 import React from 'react';
 import { AlertTriangle, BellRing, CheckCircle2, Clock, WifiOff, XCircle } from 'lucide-react';
 
-export type BadgeVariant = 'success' | 'warning' | 'danger' | 'danger-solid' | 'info';
+export type BadgeVariant = 'success' | 'warning' | 'danger' | 'danger-solid' | 'info' | 'teal';
 
 interface StatusBadgeProps {
   variant: BadgeVariant;

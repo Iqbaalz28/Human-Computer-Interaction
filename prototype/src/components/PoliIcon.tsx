@@ -20,20 +20,10 @@ export const PoliIcon: React.FC<PoliIconProps> = ({ iconName, active = false }) 
   return (
     <span
       aria-hidden="true"
-      style={{
-        width: 44,
-        height: 44,
-        borderRadius: '10px',
-        backgroundColor: active ? '#0B3D91' : '#F1F5F9',
-        border: `1px solid ${active ? '#0B3D91' : '#CBD5E1'}`,
-        color: active ? '#FFFFFF' : '#334155',
-        display: 'inline-flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        flexShrink: 0,
-      }}
+      className={`poli-icon-box${active ? ' poli-icon-box--selected' : ''}`}
+      style={{ width: 46, height: 46 }}
     >
-      <IconComponent size={22} strokeWidth={1.85} />
+      <IconComponent size={22} strokeWidth={1.9} />
     </span>
   );
 };

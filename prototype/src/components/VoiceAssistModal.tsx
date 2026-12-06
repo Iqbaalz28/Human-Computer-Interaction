@@ -3,6 +3,7 @@ import { CheckCircle2, Mic, MicOff, Volume2, X } from 'lucide-react';
 import { POLI_LIST } from '../data/seedData';
 import type { PoliId, SessionId } from '../types/clinic';
 import { restoreFocusOnDialogClose, speakIndonesian } from '../utils/accessibility';
+import { AlertBanner } from './AlertBanner';
 
 interface VoiceAssistModalProps {
   open: boolean;
@@ -39,7 +40,8 @@ function parseIndonesianVoiceTranscript(transcript: string): ParsedVoiceIntent {
     dayOffset,
     dayLabel: dayOffset === 1 ? 'Besok' : 'Hari Ini',
     sessionId,
-    sessionLabel: sessionId === 'siang' ? 'Sesi Siang (13.00 - 15.00)' : 'Sesi Pagi (08.00 - 11.00)',
+    sessionLabel:
+      sessionId === 'siang' ? 'Sesi Siang (13.00 - 15.00)' : 'Sesi Pagi (08.00 - 11.00)',
   };
 }
 
@@ -123,7 +125,9 @@ export const VoiceAssistModal: React.FC<VoiceAssistModalProps> = ({
       rec.start();
     } catch {
       setListening(false);
-      setErrorText('Gagal mengaktifkan mikrofon. Anda tetap bisa memilih jadwal dengan ketukan layar.');
+      setErrorText(
+        'Gagal mengaktifkan mikrofon. Anda tetap bisa memilih jadwal dengan ketukan layar.'
+      );
     }
   };
 
@@ -142,7 +146,12 @@ export const VoiceAssistModal: React.FC<VoiceAssistModalProps> = ({
           <h2 id="voice-modal-title" className="pt-subtitle">
             Daftar dengan Suara
           </h2>
-          <button type="button" className="tool-pill-btn" onClick={onClose} aria-label="Tutup bantuan suara">
+          <button
+            type="button"
+            className="tool-pill-btn"
+            onClick={onClose}
+            aria-label="Tutup bantuan suara"
+          >
             <X size={20} aria-hidden="true" />
             <span>Tutup</span>
           </button>
@@ -158,26 +167,26 @@ export const VoiceAssistModal: React.FC<VoiceAssistModalProps> = ({
           onClick={startVoiceCapture}
           disabled={listening}
         >
-          {listening ? <MicOff size={20} aria-hidden="true" /> : <Mic size={20} aria-hidden="true" />}
+          {listening ? (
+            <MicOff size={20} aria-hidden="true" />
+          ) : (
+            <Mic size={20} aria-hidden="true" />
+          )}
           <span>{listening ? 'Sedang Mendengarkan...' : 'Mulai Bicara'}</span>
         </button>
 
-        {errorText && (
-          <div className="pt-surface" style={{ backgroundColor: '#FEE2E2', borderColor: '#991B1B' }}>
-            <p className="pt-caption" style={{ color: '#7F1D1D', fontWeight: 700 }}>
-              {errorText}
-            </p>
-          </div>
-        )}
+        {errorText && <AlertBanner variant="danger">{errorText}</AlertBanner>}
 
-        <div className="pt-surface" style={{ backgroundColor: '#F8FAFC' }}>
-          <p className="pt-caption" style={{ fontWeight: 700, color: '#111827' }}>
+        <div className="pt-surface--subtle pt-stack">
+          <p className="pt-caption pt-body--strong">
             Contoh cepat (bila tidak memakai mikrofon):
           </p>
           <button
             type="button"
             className="btn-pt-secondary"
-            onClick={() => setParsed(parseIndonesianVoiceTranscript('Saya mau daftar Poli Mata besok pagi'))}
+            onClick={() =>
+              setParsed(parseIndonesianVoiceTranscript('Saya mau daftar Poli Mata besok pagi'))
+            }
           >
             <Volume2 size={18} aria-hidden="true" />
             <span>Daftar Poli Mata besok pagi</span>
@@ -185,7 +194,9 @@ export const VoiceAssistModal: React.FC<VoiceAssistModalProps> = ({
           <button
             type="button"
             className="btn-pt-secondary"
-            onClick={() => setParsed(parseIndonesianVoiceTranscript('Mau periksa Poli Umum hari ini siang'))}
+            onClick={() =>
+              setParsed(parseIndonesianVoiceTranscript('Mau periksa Poli Umum hari ini siang'))
+            }
           >
             <Volume2 size={18} aria-hidden="true" />
             <span>Periksa Poli Umum hari ini siang</span>
@@ -193,17 +204,23 @@ export const VoiceAssistModal: React.FC<VoiceAssistModalProps> = ({
         </div>
 
         {parsed && (
-          <div className="pt-surface" style={{ borderColor: '#0B3D91', backgroundColor: '#EFF6FF' }}>
-            <p className="pt-caption" style={{ fontWeight: 700, color: '#0B3D91' }}>
+          <div className="pt-guide-card">
+            <p className="pt-caption pt-body--strong" style={{ color: 'inherit' }}>
               Periksa hasil sebelum melanjutkan:
             </p>
-            <p className="pt-body">
+            <p className="pt-body text-primary-color">
               Terdengar: <strong>&ldquo;{parsed.transcript}&rdquo;</strong>
             </p>
-            <ul style={{ margin: 0, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 4 }}>
-              <li className="pt-caption" style={{ color: '#111827' }}>Poliklinik: <strong>{parsed.poliName}</strong></li>
-              <li className="pt-caption" style={{ color: '#111827' }}>Hari: <strong>{parsed.dayLabel}</strong></li>
-              <li className="pt-caption" style={{ color: '#111827' }}>Sesi: <strong>{parsed.sessionLabel}</strong></li>
+            <ul className="pt-list-plain text-primary-color">
+              <li className="pt-caption text-primary-color">
+                Poliklinik: <strong>{parsed.poliName}</strong>
+              </li>
+              <li className="pt-caption text-primary-color">
+                Hari: <strong>{parsed.dayLabel}</strong>
+              </li>
+              <li className="pt-caption text-primary-color">
+                Sesi: <strong>{parsed.sessionLabel}</strong>
+              </li>
             </ul>
             <button
               type="button"

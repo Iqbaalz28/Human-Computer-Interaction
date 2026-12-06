@@ -1,6 +1,5 @@
 import React, { useRef, useState } from 'react';
 import {
-  AlertCircle,
   ArrowLeft,
   ArrowRight,
   Calendar,
@@ -13,7 +12,13 @@ import {
 import { POLI_LIST } from '../../data/seedData';
 import { useClinicStore } from '../../store/ClinicStoreContext';
 import type { DemoUiState, PoliId, SessionId } from '../../types/clinic';
-import { addDaysISO, formatDateIndo, formatShortDateChip, getSessionLabel } from '../../utils/privacy';
+import {
+  addDaysISO,
+  formatDateIndo,
+  formatShortDateChip,
+  getSessionLabel,
+} from '../../utils/privacy';
+import { AlertBanner } from '../AlertBanner';
 import { PoliIcon } from '../PoliIcon';
 import { StatusBadge } from '../StatusBadge';
 
@@ -63,7 +68,7 @@ export const BookingWizardL2toL4: React.FC<BookingWizardL2toL4Props> = ({
 
   if (demoUiState === 'loading') {
     return (
-      <div aria-busy="true" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <div aria-busy="true" aria-label="Sedang memuat daftar jadwal" className="pt-stack">
         <div className="skeleton-block" style={{ height: 48, width: '100%' }} />
         <div className="skeleton-block" style={{ height: 80, width: '100%' }} />
         <div className="skeleton-block" style={{ height: 80, width: '100%' }} />
@@ -74,13 +79,10 @@ export const BookingWizardL2toL4: React.FC<BookingWizardL2toL4Props> = ({
 
   if (demoUiState === 'error') {
     return (
-      <div className="pt-surface" role="alert" style={{ backgroundColor: '#FEE2E2', borderColor: '#991B1B' }}>
-        <p className="pt-subtitle" style={{ color: '#7F1D1D' }}>
-          Gagal Memuat Daftar Jadwal
-        </p>
-        <p className="pt-body" style={{ color: '#7F1D1D' }}>
+      <div className="pt-stack">
+        <AlertBanner variant="danger" title="Gagal Memuat Daftar Jadwal">
           Jaringan sedang tidak stabil. Silakan muat ulang atau hubungi petugas loket.
-        </p>
+        </AlertBanner>
         <button type="button" className="btn-pt-primary" onClick={onResetDemoUiState}>
           <RefreshCw size={20} aria-hidden="true" />
           <span>Muat Ulang</span>
@@ -110,7 +112,11 @@ export const BookingWizardL2toL4: React.FC<BookingWizardL2toL4Props> = ({
       setStepError('Silakan pilih Sesi Pagi atau Sesi Siang yang masih tersedia.');
       return;
     }
-    const avail = getSessionAvailability(selectedPoliId ?? 'poli-lansia', selectedDateISO, selectedSessionId);
+    const avail = getSessionAvailability(
+      selectedPoliId ?? 'poli-lansia',
+      selectedDateISO,
+      selectedSessionId
+    );
     if (avail.remaining <= 0 || avail.emergencyClosed) {
       setStepError('Sesi tersebut tidak tersedia. Silakan pilih sesi lain atau hari Besok.');
       return;
@@ -153,7 +159,7 @@ export const BookingWizardL2toL4: React.FC<BookingWizardL2toL4Props> = ({
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+    <div className="pt-stack">
       <div className="wizard-topbar">
         <button type="button" className="btn-pt-back" onClick={handleBack}>
           <ArrowLeft size={18} aria-hidden="true" />
@@ -173,17 +179,15 @@ export const BookingWizardL2toL4: React.FC<BookingWizardL2toL4Props> = ({
         <div className="wizard-progress-fill" style={{ width: `${progressPct}%` }} />
       </div>
 
-      {/* L2 — Pilih Poliklinik */}
+      {/* L2 — Pilih Poliklinik (Zero Dropdown, 16px touch spacing) */}
       {step === 'L2' && (
         <>
-          <div>
+          <div className="stack-xs">
             <h1 className="pt-title">Mau periksa di poli mana hari ini?</h1>
-            <p className="pt-body" style={{ marginTop: 4 }}>
-              Ketuk satu pilihan di bawah ini.
-            </p>
+            <p className="pt-body">Ketuk satu pilihan di bawah ini.</p>
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+          <div className="pt-stack">
             {POLI_LIST.map((poli) => {
               const isSelected = selectedPoliId === poli.id;
               return (
@@ -197,7 +201,7 @@ export const BookingWizardL2toL4: React.FC<BookingWizardL2toL4Props> = ({
                     setStepError(null);
                   }}
                 >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
+                  <div className="row-inline-md" style={{ minWidth: 0, flexWrap: 'nowrap' }}>
                     <PoliIcon iconName={poli.iconName} active={isSelected} />
                     <div style={{ minWidth: 0 }}>
                       <div className="pt-body pt-body--strong">{poli.name}</div>
@@ -207,21 +211,19 @@ export const BookingWizardL2toL4: React.FC<BookingWizardL2toL4Props> = ({
                     </div>
                   </div>
                   {isSelected && (
-                    <CheckCircle2 size={24} color="#0B3D91" aria-label="Dipilih" style={{ flexShrink: 0 }} />
+                    <CheckCircle2
+                      size={24}
+                      className="text-accent-primary"
+                      aria-label="Dipilih"
+                      style={{ flexShrink: 0 }}
+                    />
                   )}
                 </button>
               );
             })}
           </div>
 
-          {stepError && (
-            <div role="alert" className="pt-surface" style={{ backgroundColor: '#FEE2E2', borderColor: '#991B1B' }}>
-              <p className="pt-body pt-body--strong" style={{ color: '#7F1D1D', display: 'flex', gap: 8, alignItems: 'center' }}>
-                <AlertCircle size={20} aria-hidden="true" />
-                <span>{stepError}</span>
-              </p>
-            </div>
-          )}
+          {stepError && <AlertBanner variant="danger">{stepError}</AlertBanner>}
 
           <button type="button" className="btn-pt-primary" onClick={handleContinueFromL2}>
             <span>Lanjut Pilih Jadwal</span>
@@ -233,28 +235,23 @@ export const BookingWizardL2toL4: React.FC<BookingWizardL2toL4Props> = ({
       {/* L3 — Pilih Hari & Sesi */}
       {step === 'L3' && selectedPoli && (
         <>
-          <div>
-            <p className="pt-caption" style={{ fontWeight: 700, color: '#0B3D91' }}>
-              {selectedPoli.name}
-            </p>
-            <h1 className="pt-title" style={{ marginTop: 2 }}>
-              Pilih Hari dan Sesi Kedatangan
-            </h1>
+          <div className="stack-xs">
+            <p className="pt-caption pt-body--strong text-accent-primary">{selectedPoli.name}</p>
+            <h1 className="pt-title">Pilih Hari dan Sesi Kedatangan</h1>
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <div className="pt-stack">
             <h2 className="pt-body pt-body--strong">1. Hari kunjungan</h2>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+            <div className="pt-grid-2">
               <button
                 type="button"
-                className="pt-select-card"
+                className="pt-select-card pt-card-col"
                 aria-pressed={selectedDateISO === today}
                 onClick={() => {
                   onSelectDate(today);
                   onSelectSession(null);
                   setStepError(null);
                 }}
-                style={{ flexDirection: 'column', alignItems: 'flex-start', gap: 4 }}
               >
                 <span className="pt-body pt-body--strong">Hari Ini</span>
                 <span className="pt-caption">{formatShortDateChip(today)}</span>
@@ -262,14 +259,13 @@ export const BookingWizardL2toL4: React.FC<BookingWizardL2toL4Props> = ({
 
               <button
                 type="button"
-                className="pt-select-card"
+                className="pt-select-card pt-card-col"
                 aria-pressed={selectedDateISO === tomorrow}
                 onClick={() => {
                   onSelectDate(tomorrow);
                   onSelectSession(null);
                   setStepError(null);
                 }}
-                style={{ flexDirection: 'column', alignItems: 'flex-start', gap: 4 }}
               >
                 <span className="pt-body pt-body--strong">Besok</span>
                 <span className="pt-caption">{formatShortDateChip(tomorrow)}</span>
@@ -287,7 +283,7 @@ export const BookingWizardL2toL4: React.FC<BookingWizardL2toL4Props> = ({
             </button>
 
             {showMoreDates && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <div className="pt-stack">
                 {extraDates.map((d) => (
                   <button
                     key={d}
@@ -301,14 +297,20 @@ export const BookingWizardL2toL4: React.FC<BookingWizardL2toL4Props> = ({
                     }}
                   >
                     <span className="pt-body pt-body--strong">{formatDateIndo(d, today)}</span>
-                    {selectedDateISO === d && <CheckCircle2 size={22} color="#0B3D91" aria-label="Dipilih" />}
+                    {selectedDateISO === d && (
+                      <CheckCircle2
+                        size={22}
+                        className="text-accent-primary"
+                        aria-label="Dipilih"
+                      />
+                    )}
                   </button>
                 ))}
               </div>
             )}
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <div className="pt-stack">
             <h2 className="pt-body pt-body--strong">2. Sesi kedatangan</h2>
 
             {(['pagi', 'siang'] as SessionId[]).map((sessionId) => {
@@ -320,33 +322,50 @@ export const BookingWizardL2toL4: React.FC<BookingWizardL2toL4Props> = ({
                 <button
                   key={sessionId}
                   type="button"
-                  className="pt-select-card"
+                  className="pt-select-card pt-card-col"
                   disabled={disabled}
                   aria-pressed={isSelected}
                   onClick={() => {
                     onSelectSession(sessionId);
                     setStepError(null);
                   }}
-                  style={{ flexDirection: 'column', alignItems: 'flex-start', gap: 8 }}
                 >
-                  <div style={{ width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                    <span className="pt-body pt-body--strong" style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                  <div className="row-between" style={{ width: '100%' }}>
+                    <span className="pt-body pt-body--strong row-inline">
                       {sessionId === 'pagi' ? (
-                        <Sun size={20} color="#78350F" aria-hidden="true" />
+                        <Sun
+                          size={20}
+                          style={{ color: 'var(--color-status-warning-fg)' }}
+                          aria-hidden="true"
+                        />
                       ) : (
-                        <Moon size={20} color="#0B3D91" aria-hidden="true" />
+                        <Moon size={20} className="text-accent-primary" aria-hidden="true" />
                       )}
                       <span>{getSessionLabel(sessionId)}</span>
                     </span>
-                    {isSelected && <CheckCircle2 size={22} color="#0B3D91" aria-label="Dipilih" />}
+                    {isSelected && (
+                      <CheckCircle2
+                        size={22}
+                        className="text-accent-primary"
+                        aria-label="Dipilih"
+                      />
+                    )}
                   </div>
 
                   <div>
                     {avail.status === 'available' && (
-                      <StatusBadge variant="success" icon="check" label={`Masih tersedia · Sisa ${avail.remaining}`} />
+                      <StatusBadge
+                        variant="success"
+                        icon="check"
+                        label={`Masih tersedia · Sisa ${avail.remaining}`}
+                      />
                     )}
                     {avail.status === 'low' && (
-                      <StatusBadge variant="warning" icon="clock" label={`Sisa sedikit · ${avail.remaining} lagi`} />
+                      <StatusBadge
+                        variant="warning"
+                        icon="clock"
+                        label={`Sisa sedikit · ${avail.remaining} lagi`}
+                      />
                     )}
                     {avail.status === 'full' && (
                       <StatusBadge variant="danger" icon="cross" label="Kuota penuh" />
@@ -357,7 +376,10 @@ export const BookingWizardL2toL4: React.FC<BookingWizardL2toL4Props> = ({
                   </div>
 
                   {disabled && (
-                    <p className="pt-caption" style={{ color: '#7F1D1D', fontWeight: 700 }}>
+                    <p
+                      className="pt-caption"
+                      style={{ color: 'var(--color-status-danger-soft-fg)', fontWeight: 700 }}
+                    >
                       {avail.status === 'closed'
                         ? 'Dokter berhalangan pada sesi ini. Silakan pilih sesi lain atau hari Besok.'
                         : 'Sesi ini penuh. Silakan pilih sesi satunya atau hari Besok.'}
@@ -368,14 +390,7 @@ export const BookingWizardL2toL4: React.FC<BookingWizardL2toL4Props> = ({
             })}
           </div>
 
-          {stepError && (
-            <div role="alert" className="pt-surface" style={{ backgroundColor: '#FEE2E2', borderColor: '#991B1B' }}>
-              <p className="pt-body pt-body--strong" style={{ color: '#7F1D1D', display: 'flex', gap: 8, alignItems: 'center' }}>
-                <AlertCircle size={20} aria-hidden="true" />
-                <span>{stepError}</span>
-              </p>
-            </div>
-          )}
+          {stepError && <AlertBanner variant="danger">{stepError}</AlertBanner>}
 
           <button type="button" className="btn-pt-primary" onClick={handleContinueFromL3}>
             <span>Lanjut ke Ringkasan</span>
@@ -387,45 +402,30 @@ export const BookingWizardL2toL4: React.FC<BookingWizardL2toL4Props> = ({
       {/* L4 — Ringkasan & Konfirmasi */}
       {step === 'L4' && selectedPoli && selectedSessionId && (
         <>
-          <div>
+          <div className="stack-xs">
             <h1 className="pt-title">Periksa Kembali Jadwal Anda</h1>
-            <p className="pt-body" style={{ marginTop: 4 }}>
-              Pastikan pilihan di bawah sudah benar sebelum memesan.
-            </p>
+            <p className="pt-body">Pastikan pilihan di bawah sudah benar sebelum memesan.</p>
           </div>
 
-          <div className="pt-surface" style={{ padding: '4px 16px' }}>
+          <div className="pt-summary-list">
             {[
-              ['Nama pasien', `${activePatient?.name ?? '-'} (${state.actingAsCaregiver ? 'Via pendamping' : 'Mandiri'})`],
+              [
+                'Nama pasien',
+                `${activePatient?.name ?? '-'} (${state.actingAsCaregiver ? 'Via pendamping' : 'Mandiri'})`,
+              ],
               ['Poliklinik', selectedPoli.name],
               ['Hari dan tanggal', formatDateIndo(selectedDateISO, today)],
               ['Sesi kedatangan', getSessionLabel(selectedSessionId)],
               ['Penjamin', activePatient?.guarantor ?? 'BPJS Kesehatan'],
-            ].map(([label, val], idx, arr) => (
-              <div
-                key={label}
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 2,
-                  padding: '12px 0',
-                  borderBottom: idx < arr.length - 1 ? '1px solid #E2E8F0' : 'none',
-                }}
-              >
+            ].map(([label, val]) => (
+              <div key={label} className="pt-summary-item">
                 <span className="pt-caption">{label}</span>
                 <span className="pt-body pt-body--strong">{val}</span>
               </div>
             ))}
           </div>
 
-          {stepError && (
-            <div role="alert" className="pt-surface" style={{ backgroundColor: '#FEE2E2', borderColor: '#991B1B' }}>
-              <p className="pt-body pt-body--strong" style={{ color: '#7F1D1D', display: 'flex', gap: 8, alignItems: 'center' }}>
-                <AlertCircle size={20} aria-hidden="true" style={{ flexShrink: 0 }} />
-                <span>{stepError}</span>
-              </p>
-            </div>
-          )}
+          {stepError && <AlertBanner variant="danger">{stepError}</AlertBanner>}
 
           <button
             type="button"

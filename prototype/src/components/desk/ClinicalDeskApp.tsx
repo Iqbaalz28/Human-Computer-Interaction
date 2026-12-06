@@ -1,34 +1,60 @@
-import React, { useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
   CheckCircle2,
   ClipboardList,
+  Clock,
   Lock,
   LogOut,
+  Moon,
   QrCode,
   Search,
   Settings2,
   ShieldAlert,
+  Sun,
   UserPlus,
   Volume2,
 } from 'lucide-react';
 import { POLI_LIST } from '../../data/seedData';
 import { useClinicStore } from '../../store/ClinicStoreContext';
-import type { DemoUiState, PoliId, SessionId, TicketStatus } from '../../types/clinic';
+import type {
+  DemoUiState,
+  PoliId,
+  SessionId,
+  ThemeMode,
+  TicketStatus,
+} from '../../types/clinic';
 import { speakIndonesian } from '../../utils/accessibility';
+import { AlertBanner } from '../AlertBanner';
 import { StatusBadge } from '../StatusBadge';
 import { WalkInModalP2 } from './WalkInModalP2';
 
 interface ClinicalDeskAppProps {
   demoUiState: DemoUiState;
+  theme: ThemeMode;
+  onToggleTheme: () => void;
+  timeoutSimTrigger?: number;
   embeddedHeading?: boolean;
   onResetDemoUiState: () => void;
 }
 
 type DeskTab = 'queue' | 'quota' | 'audit';
 
+const IDLE_TIMEOUT_SECONDS = 300; // 5 menit idle auto-lock (SPR-03)
+const IDLE_WARNING_THRESHOLD = 60; // Peringatan tampil pada 60 detik terakhir
+
+function formatCountdown(seconds: number): string {
+  const safe = Math.max(0, seconds);
+  const m = Math.floor(safe / 60);
+  const s = safe % 60;
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
 export const ClinicalDeskApp: React.FC<ClinicalDeskAppProps> = ({
   demoUiState,
+  theme,
+  onToggleTheme,
+  timeoutSimTrigger = 0,
   embeddedHeading = false,
   onResetDemoUiState,
 }) => {
@@ -37,6 +63,7 @@ export const ClinicalDeskApp: React.FC<ClinicalDeskAppProps> = ({
     getSessionAvailability,
     loginStaff,
     logoutStaff,
+    lockStaffByTimeout,
     checkInByQuery,
     checkInTicketById,
     callNextPatient,
@@ -59,7 +86,59 @@ export const ClinicalDeskApp: React.FC<ClinicalDeskAppProps> = ({
   const [staffPinInput, setStaffPinInput] = useState('2026');
   const [loginError, setLoginError] = useState<string | null>(null);
 
+  // SPR-03: Auto-timeout sesi loket
+  const [remainingIdleSeconds, setRemainingIdleSeconds] = useState<number>(IDLE_TIMEOUT_SECONDS);
+  const [wasAutoLocked, setWasAutoLocked] = useState(false);
+
   const lastCallClickRef = useRef<number>(0);
+  const prevSimTriggerRef = useRef<number>(timeoutSimTrigger);
+
+  const resetIdleTimer = useCallback(() => {
+    setRemainingIdleSeconds(IDLE_TIMEOUT_SECONDS);
+  }, []);
+
+  // Hitung mundur 1 detik saat petugas masuk
+  useEffect(() => {
+    if (!state.staffAuthenticated) return;
+    const timer = window.setInterval(() => {
+      setRemainingIdleSeconds((prev) => Math.max(0, prev - 1));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [state.staffAuthenticated]);
+
+  // Eksekusi auto-lock saat timer mencapai 0 detik
+  useEffect(() => {
+    if (state.staffAuthenticated && remainingIdleSeconds === 0) {
+      setWasAutoLocked(true);
+      lockStaffByTimeout(
+        'Sesi loket dikunci otomatis setelah batas waktu tanpa aktivitas (SPR-03)'
+      );
+    }
+  }, [state.staffAuthenticated, remainingIdleSeconds, lockStaffByTimeout]);
+
+  // Reset idle timer saat petugas baru login kembali
+  useEffect(() => {
+    if (state.staffAuthenticated) {
+      setRemainingIdleSeconds(IDLE_TIMEOUT_SECONDS);
+    }
+  }, [state.staffAuthenticated]);
+
+  // Pemicu simulasi cepat dari drawer evaluasi (15 detik hitung mundur)
+  useEffect(() => {
+    if (timeoutSimTrigger !== prevSimTriggerRef.current) {
+      prevSimTriggerRef.current = timeoutSimTrigger;
+      if (state.staffAuthenticated) {
+        setRemainingIdleSeconds(15);
+      }
+    }
+  }, [timeoutSimTrigger, state.staffAuthenticated]);
+
+  const handleDeskInteraction = () => {
+    // Jika belum masuk fase peringatan, aktivitas memperpanjang timer secara senyap
+    if (remainingIdleSeconds > IDLE_WARNING_THRESHOLD) {
+      setRemainingIdleSeconds(IDLE_TIMEOUT_SECONDS);
+    }
+  };
 
   const showResultBanner = (res: { ok: boolean; message: string }) => {
     setFeedbackBanner({ ok: res.ok, text: res.message });
@@ -76,29 +155,59 @@ export const ClinicalDeskApp: React.FC<ClinicalDeskAppProps> = ({
               <h1 className="desk-header__title">Meja Pelayanan Loket · Terkunci</h1>
             )}
             <p className="desk-header__sub">
-              Masuk kembali untuk mengelola antrean pasien
+              Masuk kembali untuk mengelola antrean pasien secara aman
             </p>
           </div>
+          <div className="desk-header__meta">
+            <button
+              type="button"
+              className="desk-btn"
+              onClick={onToggleTheme}
+              aria-pressed={theme === 'dark'}
+              aria-label={theme === 'dark' ? 'Beralih ke mode terang' : 'Beralih ke mode gelap'}
+            >
+              {theme === 'dark' ? (
+                <Sun size={15} aria-hidden="true" />
+              ) : (
+                <Moon size={15} aria-hidden="true" />
+              )}
+              <span>{theme === 'dark' ? 'Terang' : 'Gelap'}</span>
+            </button>
+          </div>
         </header>
-        <div style={{ padding: 24, maxWidth: 420, margin: '24px auto', width: '100%' }}>
+
+        <div className="desk-locked-shell">
+          {wasAutoLocked && (
+            <AlertBanner variant="warning" compact title="Sesi Dikunci Otomatis (SPR-03)">
+              Tidak terdeteksi aktivitas pada meja loket. Aktivitas penguncian telah dicatat pada
+              log audit. Silakan masuk kembali untuk melanjutkan.
+            </AlertBanner>
+          )}
+
           <form
             className="desk-panel"
             onSubmit={(e) => {
               e.preventDefault();
               const res = loginStaff(staffIdInput, staffPinInput);
-              if (!res.ok) setLoginError(res.message);
-              else setLoginError(null);
+              if (!res.ok) {
+                setLoginError(res.message);
+              } else {
+                setLoginError(null);
+                setWasAutoLocked(false);
+                resetIdleTimer();
+              }
             }}
           >
-            <h2 style={{ margin: 0, fontSize: 17, display: 'flex', alignItems: 'center', gap: 8 }}>
-              <Lock size={18} color="#0B3D91" aria-hidden="true" />
+            <h2 className="row-inline" style={{ margin: 0, fontSize: 17 }}>
+              <Lock size={18} className="text-accent-primary" aria-hidden="true" />
               <span>Masuk Petugas Loket</span>
             </h2>
-            <p style={{ margin: 0, fontSize: 13, color: '#334155' }}>
-              Akun petugas: ID <code>STF-01</code>, PIN <code>2026</code>
+            <p className="desk-header__sub" style={{ margin: 0 }}>
+              Akun petugas: ID <code className="mono-code">STF-01</code>, PIN{' '}
+              <code className="mono-code">2026</code>
             </p>
             <div>
-              <label htmlFor="staff-id" style={{ display: 'block', fontSize: 13, fontWeight: 700, marginBottom: 4 }}>
+              <label htmlFor="staff-id" className="desk-field-label">
                 ID Petugas
               </label>
               <input
@@ -109,7 +218,7 @@ export const ClinicalDeskApp: React.FC<ClinicalDeskAppProps> = ({
               />
             </div>
             <div>
-              <label htmlFor="staff-pin" style={{ display: 'block', fontSize: 13, fontWeight: 700, marginBottom: 4 }}>
+              <label htmlFor="staff-pin" className="desk-field-label">
                 PIN Petugas
               </label>
               <input
@@ -121,9 +230,9 @@ export const ClinicalDeskApp: React.FC<ClinicalDeskAppProps> = ({
               />
             </div>
             {loginError && (
-              <p role="alert" style={{ margin: 0, fontSize: 13, fontWeight: 700, color: '#991B1B' }}>
+              <AlertBanner variant="danger" compact>
                 {loginError}
-              </p>
+              </AlertBanner>
             )}
             <button type="submit" className="desk-btn desk-btn--primary">
               <span>Buka Meja Loket</span>
@@ -165,7 +274,10 @@ export const ClinicalDeskApp: React.FC<ClinicalDeskAppProps> = ({
   const handleDebouncedAction = (fn: () => { ok: boolean; message: string }) => {
     const now = Date.now();
     if (now - lastCallClickRef.current < 1500) {
-      setFeedbackBanner({ ok: true, text: 'Menunggu jeda 1,5 detik agar pasien tidak terpanggil ganda.' });
+      setFeedbackBanner({
+        ok: true,
+        text: 'Menunggu jeda 1,5 detik agar pasien tidak terpanggil ganda.',
+      });
       return;
     }
     lastCallClickRef.current = now;
@@ -180,8 +292,15 @@ export const ClinicalDeskApp: React.FC<ClinicalDeskAppProps> = ({
     if (res.ok) setScanInput('');
   };
 
+  const isTimeoutWarningVisible = remainingIdleSeconds <= IDLE_WARNING_THRESHOLD;
+
   return (
-    <section aria-label="Meja Pelayanan Petugas Loket Klinik" className="desk-shell">
+    <section
+      aria-label="Meja Pelayanan Petugas Loket Klinik"
+      className="desk-shell"
+      onPointerDown={handleDeskInteraction}
+      onKeyDown={handleDeskInteraction}
+    >
       {/* Header Bersih & Senada dengan Aplikasi Pasien */}
       <header className="desk-header">
         <div>
@@ -200,7 +319,24 @@ export const ClinicalDeskApp: React.FC<ClinicalDeskAppProps> = ({
           <button
             type="button"
             className="desk-btn"
-            onClick={logoutStaff}
+            onClick={onToggleTheme}
+            aria-pressed={theme === 'dark'}
+            aria-label={theme === 'dark' ? 'Beralih ke mode terang' : 'Beralih ke mode gelap'}
+          >
+            {theme === 'dark' ? (
+              <Sun size={15} aria-hidden="true" />
+            ) : (
+              <Moon size={15} aria-hidden="true" />
+            )}
+            <span>{theme === 'dark' ? 'Terang' : 'Gelap'}</span>
+          </button>
+          <button
+            type="button"
+            className="desk-btn"
+            onClick={() => {
+              setWasAutoLocked(false);
+              logoutStaff();
+            }}
             title="Kunci sesi petugas saat meninggalkan meja"
           >
             <LogOut size={15} aria-hidden="true" />
@@ -209,7 +345,29 @@ export const ClinicalDeskApp: React.FC<ClinicalDeskAppProps> = ({
         </div>
       </header>
 
-      {/* Strip Metrik Terpadu (Ringkas, memberi ruang penuh bagi antrean) */}
+      {/* Peringatan Auto-Timeout Sesi Loket (SPR-03) */}
+      {isTimeoutWarningVisible && (
+        <div role="alert" aria-live="assertive" className="desk-timeout-bar">
+          <div className="row-inline">
+            <Clock size={18} aria-hidden="true" />
+            <span style={{ fontSize: 13, fontWeight: 700 }}>
+              Sesi loket akan dikunci otomatis dalam{' '}
+              <span className="mono-code">{formatCountdown(remainingIdleSeconds)}</span> demi
+              keamanan data pasien.
+            </span>
+          </div>
+          <button
+            type="button"
+            className="desk-btn desk-btn--primary"
+            style={{ minHeight: 34 }}
+            onClick={resetIdleTimer}
+          >
+            Tetap Masuk
+          </button>
+        </div>
+      )}
+
+      {/* Strip Metrik Terpadu */}
       <div className="desk-metric-strip" aria-label="Ringkasan antrean hari ini">
         <div className="desk-metric-item">
           <span className="desk-metric-item__label">Total</span>
@@ -217,15 +375,25 @@ export const ClinicalDeskApp: React.FC<ClinicalDeskAppProps> = ({
         </div>
         <div className="desk-metric-item">
           <span className="desk-metric-item__label">Lansia 60+</span>
-          <span className="desk-metric-item__value" style={{ color: '#0B3D91' }}>{kpiElderly}</span>
+          <span className="desk-metric-item__value text-accent-primary">{kpiElderly}</span>
         </div>
         <div className="desk-metric-item">
           <span className="desk-metric-item__label">Terdaftar</span>
-          <span className="desk-metric-item__value" style={{ color: '#78350F' }}>{kpiWaiting}</span>
+          <span
+            className="desk-metric-item__value"
+            style={{ color: 'var(--color-status-warning-fg)' }}
+          >
+            {kpiWaiting}
+          </span>
         </div>
         <div className="desk-metric-item">
           <span className="desk-metric-item__label">Siap</span>
-          <span className="desk-metric-item__value" style={{ color: '#14532D' }}>{kpiCheckedIn}</span>
+          <span
+            className="desk-metric-item__value"
+            style={{ color: 'var(--color-status-success-fg)' }}
+          >
+            {kpiCheckedIn}
+          </span>
         </div>
         <div className="desk-metric-item">
           <span className="desk-metric-item__label">Selesai</span>
@@ -234,32 +402,23 @@ export const ClinicalDeskApp: React.FC<ClinicalDeskAppProps> = ({
       </div>
 
       {feedbackBanner && (
-        <div
-          role="status"
-          style={{
-            margin: '12px 20px 0',
-            padding: '10px 14px',
-            borderRadius: 8,
-            border: `1px solid ${feedbackBanner.ok ? '#86EFAC' : '#FCA5A5'}`,
-            backgroundColor: feedbackBanner.ok ? '#DCFCE7' : '#FEE2E2',
-            color: feedbackBanner.ok ? '#14532D' : '#7F1D1D',
-            fontSize: 13,
-            fontWeight: 700,
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            gap: 12,
-          }}
-        >
-          <span>{feedbackBanner.text}</span>
-          <button
-            type="button"
-            className="desk-btn"
-            style={{ minHeight: 32, padding: '2px 10px' }}
-            onClick={() => setFeedbackBanner(null)}
+        <div style={{ margin: '14px 20px 0' }}>
+          <AlertBanner
+            variant={feedbackBanner.ok ? 'success' : 'danger'}
+            compact
+            action={
+              <button
+                type="button"
+                className="desk-btn"
+                style={{ minHeight: 32, padding: '2px 10px' }}
+                onClick={() => setFeedbackBanner(null)}
+              >
+                Tutup
+              </button>
+            }
           >
-            Tutup
-          </button>
+            <strong>{feedbackBanner.text}</strong>
+          </AlertBanner>
         </div>
       )}
 
@@ -268,24 +427,22 @@ export const ClinicalDeskApp: React.FC<ClinicalDeskAppProps> = ({
         <div className="desk-panel">
           <h2 className="desk-panel__heading">Sedang dipanggil · Loket 1</h2>
           {activeCalledTicket ? (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
-                <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
+            <div className="stack-sm">
+              <div className="desk-active-card">
+                <div className="row-inline-md" style={{ alignItems: 'baseline' }}>
                   <span className="queue-number-hero" style={{ fontSize: 30 }}>
                     {activeCalledTicket.queueNumber}
                   </span>
-                  <span style={{ fontSize: 16, fontWeight: 700, color: '#111827' }}>
+                  <span style={{ fontSize: 16, fontWeight: 700 }} className="text-primary-color">
                     {activeCalledTicket.patientName} ({activeCalledTicket.patientAge} thn)
                   </span>
                 </div>
-                <span style={{ fontSize: 13, fontWeight: 700, color: '#14532D', backgroundColor: '#DCFCE7', padding: '3px 8px', borderRadius: 6 }}>
-                  {activeCalledTicket.guarantor}
-                </span>
+                <StatusBadge variant="teal" icon="check" label={activeCalledTicket.guarantor} />
               </div>
-              <p style={{ margin: 0, fontSize: 13, color: '#334155' }}>
+              <p className="desk-header__sub" style={{ margin: 0 }}>
                 {activeCalledTicket.poliName} · {activeCalledTicket.sessionLabel}
               </p>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+              <div className="row-actions-desk">
                 <button
                   type="button"
                   className="desk-btn"
@@ -330,10 +487,10 @@ export const ClinicalDeskApp: React.FC<ClinicalDeskAppProps> = ({
               </div>
             </div>
           ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              <p style={{ margin: 0, fontSize: 14, color: '#334155' }}>
+            <div className="stack-sm">
+              <div className="desk-active-empty">
                 Belum ada antrean yang dipanggil saat ini.
-              </p>
+              </div>
               <button
                 type="button"
                 className="desk-btn desk-btn--primary"
@@ -359,7 +516,7 @@ export const ClinicalDeskApp: React.FC<ClinicalDeskAppProps> = ({
 
         <div className="desk-panel">
           <h2 className="desk-panel__heading">Verifikasi kedatangan</h2>
-          <form onSubmit={handleScanCheckIn} style={{ display: 'flex', gap: 8 }}>
+          <form onSubmit={handleScanCheckIn} className="row-inline" style={{ flexWrap: 'nowrap' }}>
             <label htmlFor="desk-qr-input" className="sr-only">
               Scan QR Code atau ketik kode tiket, nomor antrean, nama, atau 4 digit terakhir NIK
             </label>
@@ -372,13 +529,17 @@ export const ClinicalDeskApp: React.FC<ClinicalDeskAppProps> = ({
               value={scanInput}
               onChange={(e) => setScanInput(e.target.value)}
             />
-            <button type="submit" className="desk-btn desk-btn--primary" style={{ whiteSpace: 'nowrap' }}>
+            <button
+              type="submit"
+              className="desk-btn desk-btn--primary"
+              style={{ whiteSpace: 'nowrap' }}
+            >
               <QrCode size={16} aria-hidden="true" />
               <span>Check-in</span>
             </button>
           </form>
 
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+          <div className="row-actions-desk">
             <button
               type="button"
               className="desk-btn"
@@ -388,7 +549,10 @@ export const ClinicalDeskApp: React.FC<ClinicalDeskAppProps> = ({
                   const res = checkInTicketById(pendingOnline.id);
                   setFeedbackBanner({ ok: res.ok, text: res.message });
                 } else {
-                  setFeedbackBanner({ ok: false, text: 'Semua tiket terdaftar hari ini sudah check-in.' });
+                  setFeedbackBanner({
+                    ok: false,
+                    text: 'Semua tiket terdaftar hari ini sudah check-in.',
+                  });
                 }
               }}
             >
@@ -456,8 +620,8 @@ export const ClinicalDeskApp: React.FC<ClinicalDeskAppProps> = ({
         style={{ padding: '16px 20px 24px' }}
       >
         {activeTab === 'queue' && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, justifyContent: 'space-between', alignItems: 'center' }}>
+          <div className="stack-sm">
+            <div className="row-between">
               <div className="segmented-control" role="group" aria-label="Filter status antrean">
                 {(
                   [
@@ -480,7 +644,7 @@ export const ClinicalDeskApp: React.FC<ClinicalDeskAppProps> = ({
                 ))}
               </div>
 
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+              <div className="row-inline">
                 <select
                   aria-label="Filter poliklinik"
                   className="desk-select"
@@ -495,13 +659,13 @@ export const ClinicalDeskApp: React.FC<ClinicalDeskAppProps> = ({
                     </option>
                   ))}
                 </select>
-                <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-                  <Search size={15} aria-hidden="true" style={{ position: 'absolute', left: 10, color: '#475569' }} />
+                <div className="desk-search-wrap">
+                  <Search size={15} aria-hidden="true" className="desk-search-icon" />
                   <input
                     type="search"
                     aria-label="Cari nomor atau nama pasien"
-                    className="desk-input"
-                    style={{ width: 190, minHeight: 38, paddingLeft: 32 }}
+                    className="desk-input desk-search-input"
+                    style={{ width: 200, minHeight: 38 }}
                     placeholder="Cari nama / nomor"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
@@ -511,23 +675,33 @@ export const ClinicalDeskApp: React.FC<ClinicalDeskAppProps> = ({
             </div>
 
             {demoUiState === 'loading' ? (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <div className="stack-xs">
                 <div className="skeleton-block" style={{ height: 42 }} />
                 <div className="skeleton-block" style={{ height: 42 }} />
                 <div className="skeleton-block" style={{ height: 42 }} />
               </div>
             ) : demoUiState === 'error' ? (
-              <div className="pt-surface" role="alert" style={{ backgroundColor: '#FEE2E2', borderColor: '#991B1B' }}>
-                <p style={{ margin: 0, fontWeight: 700, color: '#7F1D1D' }}>
-                  Gagal memuat daftar antrean.
-                </p>
-                <button type="button" className="desk-btn desk-btn--primary" onClick={onResetDemoUiState} style={{ alignSelf: 'flex-start' }}>
-                  Muat Ulang Data
-                </button>
-              </div>
+              <AlertBanner
+                variant="danger"
+                compact
+                title="Gagal memuat daftar antrean."
+                action={
+                  <button
+                    type="button"
+                    className="desk-btn desk-btn--primary"
+                    onClick={onResetDemoUiState}
+                  >
+                    Muat Ulang Data
+                  </button>
+                }
+              >
+                Periksa koneksi jaringan loket lalu muat ulang data antrean.
+              </AlertBanner>
             ) : demoUiState === 'empty' || filteredTickets.length === 0 ? (
-              <div className="pt-surface" style={{ backgroundColor: '#F8FAFC' }}>
-                <p style={{ margin: 0, fontWeight: 700 }}>Tidak ada antrean yang cocok dengan filter ini.</p>
+              <div className="pt-surface--dashed">
+                <p style={{ margin: 0, fontWeight: 700 }}>
+                  Tidak ada antrean yang cocok dengan filter ini.
+                </p>
                 <button
                   type="button"
                   className="desk-btn"
@@ -559,20 +733,30 @@ export const ClinicalDeskApp: React.FC<ClinicalDeskAppProps> = ({
                   </thead>
                   <tbody>
                     {filteredTickets.map((t) => (
-                      <tr key={t.id}>
-                        <td style={{ fontFamily: 'var(--font-mono)', fontWeight: 700, fontSize: 15, whiteSpace: 'nowrap' }}>
+                      <tr
+                        key={t.id}
+                        className={t.status === 'dipanggil' ? 'desk-row--called' : undefined}
+                      >
+                        <td className="mono-code" style={{ fontWeight: 700, fontSize: 15 }}>
                           {t.queueNumber}
                         </td>
                         <td>
-                          <div style={{ fontWeight: 700, color: '#111827' }}>{t.patientName}</div>
-                          <div style={{ fontSize: 12, color: '#475569' }}>
+                          <div style={{ fontWeight: 700 }} className="text-primary-color">
+                            {t.patientName}
+                          </div>
+                          <div style={{ fontSize: 12 }} className="text-secondary-color">
                             {t.bookingCode} · {t.guarantor}
                           </div>
                         </td>
                         <td style={{ fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
                           {t.patientAge} thn
                           {t.patientAge >= 60 && (
-                            <div style={{ fontSize: 11, fontWeight: 700, color: '#0B3D91' }}>Prioritas</div>
+                            <div
+                              style={{ fontSize: 11, fontWeight: 700 }}
+                              className="text-accent-primary"
+                            >
+                              Prioritas
+                            </div>
                           )}
                         </td>
                         <td>{t.poliName}</td>
@@ -589,7 +773,13 @@ export const ClinicalDeskApp: React.FC<ClinicalDeskAppProps> = ({
                                   ? 'success'
                                   : 'warning'
                             }
-                            icon={t.status === 'dipanggil' ? 'bell' : t.status === 'terdaftar' ? 'clock' : 'check'}
+                            icon={
+                              t.status === 'dipanggil'
+                                ? 'bell'
+                                : t.status === 'terdaftar'
+                                  ? 'clock'
+                                  : 'check'
+                            }
                             label={
                               t.status === 'dipanggil'
                                 ? 'Dipanggil'
@@ -602,7 +792,7 @@ export const ClinicalDeskApp: React.FC<ClinicalDeskAppProps> = ({
                           />
                         </td>
                         <td>
-                          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                          <div className="row-actions-desk">
                             {t.status === 'terdaftar' && (
                               <button
                                 type="button"
@@ -646,8 +836,8 @@ export const ClinicalDeskApp: React.FC<ClinicalDeskAppProps> = ({
                             {(t.status === 'terdaftar' || t.status === 'checkin') && (
                               <button
                                 type="button"
-                                className="desk-btn"
-                                style={{ minHeight: 34, padding: '2px 10px', color: '#991B1B', borderColor: '#FCA5A5' }}
+                                className="desk-btn desk-btn--danger-outline"
+                                style={{ minHeight: 34, padding: '2px 10px' }}
                                 onClick={() => showResultBanner(cancelTicket(t.id, 'loket'))}
                               >
                                 Batal
@@ -665,9 +855,10 @@ export const ClinicalDeskApp: React.FC<ClinicalDeskAppProps> = ({
         )}
 
         {activeTab === 'quota' && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <p style={{ margin: 0, fontSize: 13, color: '#334155' }}>
-              Perubahan kuota atau penutupan darurat di sini langsung memperbarui ketersediaan sesi di aplikasi pasien.
+          <div className="stack-sm">
+            <p className="desk-header__sub" style={{ margin: 0 }}>
+              Perubahan kuota atau penutupan darurat di sini langsung memperbarui ketersediaan sesi
+              di aplikasi pasien secara real-time.
             </p>
             <div className="desk-table-wrap">
               <table className="desk-table">
@@ -684,13 +875,17 @@ export const ClinicalDeskApp: React.FC<ClinicalDeskAppProps> = ({
                 <tbody>
                   {POLI_LIST.flatMap((poli) =>
                     (['pagi', 'siang'] as SessionId[]).map((sessionId) => {
-                      const avail = getSessionAvailability(poli.id, state.referenceTodayISO, sessionId);
+                      const avail = getSessionAvailability(
+                        poli.id,
+                        state.referenceTodayISO,
+                        sessionId
+                      );
                       return (
                         <tr key={`${poli.id}-${sessionId}`}>
                           <td style={{ fontWeight: 700 }}>{poli.name}</td>
                           <td>Hari Ini</td>
                           <td>{sessionId === 'pagi' ? 'Pagi' : 'Siang'}</td>
-                          <td style={{ fontFamily: 'var(--font-mono)', fontWeight: 700 }}>
+                          <td className="mono-code" style={{ fontWeight: 700 }}>
                             {avail.usedCount} / {avail.maxQuota}
                           </td>
                           <td>
@@ -699,11 +894,15 @@ export const ClinicalDeskApp: React.FC<ClinicalDeskAppProps> = ({
                             ) : avail.remaining === 0 ? (
                               <StatusBadge variant="danger" icon="cross" label="Penuh" />
                             ) : (
-                              <StatusBadge variant="success" icon="check" label={`Sisa ${avail.remaining}`} />
+                              <StatusBadge
+                                variant="success"
+                                icon="check"
+                                label={`Sisa ${avail.remaining}`}
+                              />
                             )}
                           </td>
                           <td>
-                            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                            <div className="row-actions-desk">
                               <button
                                 type="button"
                                 className="desk-btn"
@@ -738,7 +937,9 @@ export const ClinicalDeskApp: React.FC<ClinicalDeskAppProps> = ({
                               </button>
                               <button
                                 type="button"
-                                className={`desk-btn ${avail.emergencyClosed ? 'desk-btn--success' : 'desk-btn--danger'}`}
+                                className={`desk-btn ${
+                                  avail.emergencyClosed ? 'desk-btn--success' : 'desk-btn--danger'
+                                }`}
                                 style={{ minHeight: 34 }}
                                 onClick={() =>
                                   updateQuotaRule(
@@ -765,9 +966,10 @@ export const ClinicalDeskApp: React.FC<ClinicalDeskAppProps> = ({
         )}
 
         {activeTab === 'audit' && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <p style={{ margin: 0, fontSize: 13, color: '#334155' }}>
-              Catatan aktivitas loket tersimpan otomatis dengan waktu dan identitas petugas (tidak dapat dihapus manual).
+          <div className="stack-sm">
+            <p className="desk-header__sub" style={{ margin: 0 }}>
+              Catatan aktivitas loket tersimpan otomatis dengan waktu dan identitas petugas (tidak
+              dapat dihapus manual).
             </p>
             <div className="desk-table-wrap">
               <table className="desk-table">
@@ -783,14 +985,17 @@ export const ClinicalDeskApp: React.FC<ClinicalDeskAppProps> = ({
                 <tbody>
                   {state.auditLogs.map((log) => (
                     <tr key={log.id}>
-                      <td style={{ fontFamily: 'var(--font-mono)', fontSize: 12, whiteSpace: 'nowrap' }}>
+                      <td className="mono-code" style={{ fontSize: 12, whiteSpace: 'nowrap' }}>
                         {log.timestamp.slice(0, 19).replace('T', ' ')}
                       </td>
                       <td style={{ whiteSpace: 'nowrap' }}>
-                        {log.staffName} (<code>{log.staffId}</code>)
+                        {log.staffName} (<code className="mono-code">{log.staffId}</code>)
                       </td>
                       <td>
-                        <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, fontWeight: 700, color: '#0B3D91' }}>
+                        <span
+                          className="mono-code text-accent-primary"
+                          style={{ fontSize: 12, fontWeight: 700 }}
+                        >
                           {log.action}
                         </span>
                       </td>
@@ -804,6 +1009,14 @@ export const ClinicalDeskApp: React.FC<ClinicalDeskAppProps> = ({
           </div>
         )}
       </div>
+
+      <footer className="desk-footer-note">
+        <span>
+          Keamanan Sesi (SPR-03): kunci otomatis setelah 5 menit tanpa aktivitas · Sisa{' '}
+          <strong className="mono-code">{formatCountdown(remainingIdleSeconds)}</strong>
+        </span>
+        <span>Sinkronisasi real-time antar tab aktif</span>
+      </footer>
 
       <WalkInModalP2
         open={walkInOpen}

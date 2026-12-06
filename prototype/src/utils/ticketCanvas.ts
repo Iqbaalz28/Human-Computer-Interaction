@@ -19,25 +19,25 @@ export async function downloadTicketAsPng(ticket: QueueTicket, qrPayload: string
   ctx.fillStyle = '#FFFFFF';
   ctx.fillRect(0, 0, width, height);
 
-  // Header biru navy klinik
-  ctx.fillStyle = '#0B3D91';
+  // Header biru klinik tenang (WCAG AAA 8.44:1 dengan putih)
+  ctx.fillStyle = '#0047AB';
   ctx.fillRect(0, 0, width, 128);
   ctx.fillStyle = '#FFFFFF';
-  ctx.font = 'bold 30px sans-serif';
+  ctx.font = 'bold 30px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
   ctx.fillText('KLINIK SEHAT LANSIA', 40, 56);
-  ctx.font = '22px sans-serif';
+  ctx.font = '22px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
   ctx.fillText('Tiket Antrean Resmi • Loket Prioritas', 40, 94);
 
   // Nomor antrean besar
-  ctx.fillStyle = '#334155';
-  ctx.font = 'bold 22px sans-serif';
+  ctx.fillStyle = '#424A57';
+  ctx.font = 'bold 22px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
   ctx.fillText('NOMOR ANTREAN ANDA', 40, 185);
   ctx.fillStyle = '#111827';
-  ctx.font = 'bold 88px monospace';
+  ctx.font = 'bold 88px ui-monospace, SFMono-Regular, Menlo, monospace';
   ctx.fillText(ticket.queueNumber, 40, 275);
 
-  // Garis pemisah
-  ctx.strokeStyle = '#64748B';
+  // Garis pemisah (SC 1.4.11 >= 3:1)
+  ctx.strokeStyle = '#6B7280';
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.moveTo(40, 305);
@@ -57,11 +57,11 @@ export async function downloadTicketAsPng(ticket: QueueTicket, qrPayload: string
 
   let y = 355;
   for (const [label, value] of rows) {
-    ctx.fillStyle = '#334155';
-    ctx.font = '20px sans-serif';
+    ctx.fillStyle = '#424A57';
+    ctx.font = '20px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
     ctx.fillText(label, 40, y);
     ctx.fillStyle = '#111827';
-    ctx.font = 'bold 22px sans-serif';
+    ctx.font = 'bold 22px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
     ctx.fillText(value, 260, y);
     y += 44;
   }

@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { CheckCircle2, Copy, MessageSquareShare, ShieldCheck, X } from 'lucide-react';
+import { CheckCircle2, Copy, MessageSquareShare, X } from 'lucide-react';
 import { POLI_LIST } from '../data/seedData';
 import type { QueueTicket } from '../types/clinic';
 import { restoreFocusOnDialogClose } from '../utils/accessibility';
 import { buildSafeShareText } from '../utils/privacy';
+import { AlertBanner } from './AlertBanner';
 
 interface ShareTicketModalProps {
   open: boolean;
@@ -59,42 +60,30 @@ export const ShareTicketModal: React.FC<ShareTicketModalProps> = ({ open, ticket
           <h2 id="share-modal-title" className="pt-subtitle">
             Kirim Tiket ke Keluarga
           </h2>
-          <button type="button" className="tool-pill-btn" onClick={onClose} aria-label="Tutup jendela berbagi">
+          <button
+            type="button"
+            className="tool-pill-btn"
+            onClick={onClose}
+            aria-label="Tutup jendela berbagi"
+          >
             <X size={20} aria-hidden="true" />
             <span>Tutup</span>
           </button>
         </div>
 
-        <div className="pt-surface" style={{ backgroundColor: '#DCFCE7', borderColor: '#86EFAC' }}>
-          <p className="pt-caption" style={{ color: '#14532D', fontWeight: 700, display: 'flex', gap: 8, alignItems: 'center' }}>
-            <ShieldCheck size={18} aria-hidden="true" />
-            <span>Privasi Terjaga</span>
-          </p>
-          <p className="pt-caption" style={{ color: '#14532D' }}>
-            Ringkasan ini menyamarkan NIK (<code>{ticket.nikMasked}</code>) dan tidak mencantumkan diagnosis medis.
-          </p>
-        </div>
+        <AlertBanner variant="success" title="Privasi Terjaga">
+          Ringkasan ini menyamarkan NIK (<code className="mono-code">{ticket.nikMasked}</code>)
+          dan tidak mencantumkan diagnosis medis.
+        </AlertBanner>
 
-        <pre
-          style={{
-            margin: 0,
-            padding: '12px',
-            borderRadius: '10px',
-            border: '1px solid #CBD5E1',
-            backgroundColor: '#F8FAFC',
-            color: '#111827',
-            fontFamily: 'var(--font-sans)',
-            fontSize: '14px',
-            lineHeight: 1.5,
-            whiteSpace: 'pre-wrap',
-            overflowWrap: 'anywhere',
-          }}
-        >
-          {shareText}
-        </pre>
+        <pre className="share-preview-box">{shareText}</pre>
 
         <button type="button" className="btn-pt-primary" onClick={handleCopy}>
-          {copied ? <CheckCircle2 size={20} aria-hidden="true" /> : <Copy size={20} aria-hidden="true" />}
+          {copied ? (
+            <CheckCircle2 size={20} aria-hidden="true" />
+          ) : (
+            <Copy size={20} aria-hidden="true" />
+          )}
           <span>{copied ? 'Ringkasan Tersalin' : 'Salin Ringkasan Aman'}</span>
         </button>
 
